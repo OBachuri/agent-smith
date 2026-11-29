@@ -164,37 +164,37 @@ def main(
 
 ) -> None:
 
-    final_test = False
+    solution: str = ""
+    final_test: bool = False
 
-    def final_chek(f_str: str) -> str:
-        # nonlocal final_test
-        # if "run_tests" not in sandbox_tools_list:
-        #     #  can`t check solution without this tool
-        #     return ""
-        # sb_call = (
-        #     'run_tests(\n'
-        #     f'    code={repr(f_str)},\n'
-        #     f'    test_list={str(the_task.test_list)}'
-        # )
-        # if the_task.test_imports:
-        #     sb_call += f',\n    test_imports={str(the_task.test_imports)}'
-        # sb_call += ')'
+    def final_chek() -> str:
+        nonlocal final_test
+        nonlocal solution
+        err_txt: str = ""
+        if not (("run_tests" in sandbox_tools_list)
+                and ("get_patch" in sandbox_tools_list)):
+            #  can`t check solution without this tool
+            print("Can`t check solution without this tools: "
+                  "run_tests(), get_patch().")
+            return ""
+        sb_call = ('get_patch()')
+        result_ = sandbox.run_tool(f"print({sb_call})")
+        get_result_ = str(mpc_result_to_txt(result_.sandbox_output)).strip()
+        if not (result_.success and get_result_):
+            err_txt = ("Git 'get patch()' returned nothing, "
+                       "no files in repository changed!")
+            return err_txt
 
-        # # print("final test:", sb_call)
-        # result_ = sandbox.run_tool(f"print({sb_call})")
-        # tool_result = mpc_result_to_txt(result_.sandbox_output)
-        # if result_.success and not (result_.truncated):
-        #     final_test = True
-        #     return ""
-        # # someting wrong:
-        # txt_ = ('{"test_result":\n'
-        #         f'{str(tool_result)},\n'
-        #         '"test_run_code":\n'
-        #         f'{sb_call}\n'
-        #         "}"
-        #         )
-        # print("!!!!! Final test error:", txt_)
-        # return txt_
+        sb_call = ('run_tests()')
+        result_ = sandbox.run_tool(f"print({sb_call})")
+        str_ = str(result_)
+        if str_.find("[FAIL]") >= 0:
+            err_txt = ("Tool 'run_tests()' returned '[FAIL]', "
+                       "something wrong with current solution!")
+            return err_txt
+        final_test = True
+        if get_result_ != solution.strip():
+            solution = get_result_
         return ""
 
     typer.echo("-"*20)
@@ -1096,16 +1096,6 @@ def main(
                                 "content": ("Sandbox call error:\n"
                                             f"{tool_result}"),
                             })
-                    # else:
-                    #     # Perhaps an LLM does not call tools,
-                    #     # but rather proposes solutions.
-                    #     txt_code_solution = extract_function_code(
-                    #         code_txt,
-                    #         str(the_task.function_definition).strip())
-
-                    #     if txt_code_solution:
-                    #         solution = txt_code_solution
-                    #         llm_finish = True
                 else:
                     # try to find one block with tool call or solution
                     for code_txt in python_text:
@@ -1164,37 +1154,9 @@ def main(
                                                 f"{tool_result}"),
                                 })
                             continue
-                        # else:
-                        #     # Perhaps an LLM does not call tools,
-                        #     # but rather proposes solutions.
-                        #     txt_code_solution = extract_function_code(
-                        #         code_txt,
-                        #         str(the_task.function_definition).strip())
-                        #     if txt_code_solution:
-                        #         solution = txt_code_solution
-                        #         llm_finish = True
-                        #         break
 
-        if not solution and llm_finish and tool_call_error == 0:
-            tool_call_error += 1
-            messages.append(
-                cast(ChatCompletionMessageParam,
-                     {
-                         "role": "user",
-                         "content": ("No solution was provided, "
-                                     "and no tool was called on "
-                                     "the last step.\n"
-                                     "This is the end? \n"
-                                     "Do not write explanation. "
-                                     "You must work only calling "
-                                     "avalible function in Python "
-                                     "block. \nExample: "
-                                     "```python\nrun_tests()\n``` \n")
-                     }))
-            llm_finish = False
-
-        if solution and llm_finish:
-            test_ = final_chek(solution)
+        if solution and llm_finish and tool_call_error < 1:
+            test_ = final_chek()
             if test_:   # something wrong
                 messages.append(
                     cast(ChatCompletionMessageParam,
@@ -1203,6 +1165,42 @@ def main(
                              "content": ("The solution did not pass" +
                                          "the final test:\n" +
                                          str(test_).strip())
+                         }))
+                llm_finish = False
+                tool_call_error += 1
+
+        elif not solution and llm_finish and tool_call_error < 3:
+            tool_call_error += 1
+            if tool_call_error == 1:
+                sandbox_output = (
+                    "Error: "
+                    "No valid tool call was found in the last response.\n"
+                    "Do not write explanation, only call tools. "
+                    "You must respond ONLY with a Python code block "
+                    "containing a call of available in Sandbox functions!"
+                    "\nExample:\n"
+                    '```python\nrun_tests()\n``` \n'
+                    )
+            elif tool_call_error == 2:
+                sandbox_output = (
+                    "No solution was provided, "
+                    "and no tool was called on "
+                    "the last step.\n"
+                    "This is the end? \n"
+                    "Do not write explanation or reasoning. "
+                    "You must work only calling "
+                    "avalible in Sanbox function in Python "
+                    "block. \nExample: "
+                    '```python\nlist_files("*.py")\n``` \n')
+            else:
+                sandbox_output = final_chek()
+
+            if sandbox_output:
+                messages.append(
+                    cast(ChatCompletionMessageParam,
+                         {
+                            "role": "user",
+                            "content": sandbox_output
                          }))
                 llm_finish = False
 
@@ -1261,6 +1259,11 @@ def main(
         error_txt += "Maximum number of input tokens reached!\n"
     if total_output_tokens > max_out_tokens:
         error_txt += "Maximum number of output tokens reached!\n"
+    if duration > max_time_s:
+        error_txt += (
+            "Time is up! "
+            f"(Duration: {duration}s > "
+            f"Max time: {max_time_s}s)\n")
 
     if final_success:
         typer.echo('✅ Result: Success')
