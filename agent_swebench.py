@@ -180,8 +180,10 @@ def main(
         sb_call = ('get_patch()')
         result_ = sandbox.run_tool(f"print({sb_call})")
         get_result_ = str(mpc_result_to_txt(result_.sandbox_output)).strip()
-        if not (result_.success and get_result_):
-            err_txt = ("Git 'get patch()' returned nothing, "
+        if not (result_.success
+                and get_result_
+                and get_result_.find("diff") >= 0):
+            err_txt = ("Git 'get_patch()' returned nothing, "
                        "no files in repository changed!")
             return err_txt
 
@@ -422,7 +424,7 @@ def main(
                 ")")
         if print_debug:
             print(str_)
-        start_res = sandbox.run_tool(str_, 660)
+        start_res = sandbox.run_tool(str_, 777)
 
     except Exception as ex:
         typer.secho(
@@ -623,11 +625,13 @@ def main(
                     messages,
                     tools=tools_list,
                     extra_body=extra_body,
+                    timeout=777,
                 )
             else:
                 response_raw = llm.chat_raw(
                     messages,
                     tools=tools_list,
+                    timeout=777,
                 )
             llm_response_raw_text = ""
             response = response_raw.parse()
