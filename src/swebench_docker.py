@@ -222,6 +222,21 @@ class DockerSession:
                 return ('[FAIL]' + str_[start_: end_ + 22])
             else:
                 return (str_[start_: end_ + 22])
+        start_ = str_.find("======= test process starts =======")
+        if start_ < 0:
+            start_ = str_.find("======= test session starts =======")
+        if start_ >= 0:
+            end_ = str_.find("======= tests finished", start_ + 40)
+            if end_ > start_:
+                end_ = str_.find("==================", end_ + 20)
+            if end_ > start_:
+                end_ += 10
+            else:
+                end_ = len(str_)
+            if fail_ > 0:
+                return ('[FAIL] ' + str_[start_: end_])
+            else:
+                return (str_[start_: end_])
         if len(str_) < self.config.max_output_chars:
             return (str_)
         if fail_ > 0 and fail_ > (self.config.max_output_chars - 35):
