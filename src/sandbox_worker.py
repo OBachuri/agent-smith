@@ -154,9 +154,9 @@ def create_mcp_namespace(
 ) -> dict[str, Any]:
     """Build Python-callable MCP wrappers inside the worker."""
 
-    def mcp_call_tool(name: str, **kwargs: Any) -> Any:
+    def mcp_call_tool(name_of_tool_MCP: str, **kwargs: Any) -> Any:
         return mcp_rpc(
-            "call_tool", name=name, arguments=kwargs
+            "call_tool", name=name_of_tool_MCP, arguments=kwargs
         )
 
     # def mcp_read_resource(uri: str):
