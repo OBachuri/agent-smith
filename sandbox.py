@@ -495,6 +495,14 @@ class Sandbox:
             *self.tool_aliases.keys()
         ]
 
+    def show_raw_tools(self) -> str:
+        return json.dumps(
+            [
+                tool.model_dump(mode="json")
+                for tool in self.tool_registry.values()
+            ]
+        )
+
     def check_imports(self, names: list[str]) -> None:
         if not self.config:
             raise RuntimeError("Sandbox configuration is not loaded")
@@ -1081,6 +1089,13 @@ class Sandbox:
                         success=True,
                         tool_name="show_tools",
                         sandbox_output=self.show_tools(),
+                        status="success"
+                    )
+                elif data.strip() in ("show_raw_tools", "show_raw_tools()"):
+                    result = SandboxIntermediateResult(
+                        success=True,
+                        tool_name="show_raw_tools",
+                        sandbox_output=self.show_raw_tools(),
                         status="success"
                     )
                 else:
