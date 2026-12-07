@@ -1,3 +1,4 @@
+# Agent Smith Sandbox 
 ## Overview
 
 The Sandbox is a restricted Python execution environment for an AI Agent. It executes LLM-generated code, provides access to authorized MCP tools, and returns structured execution results.
@@ -55,7 +56,20 @@ The implementation consists of four main components:
 Start the Sandbox from the project root:
 
 ```bash
+# Launch interactive sandbox
 uv run sandbox
+
+# With custom configuration
+uv run sandbox sandbox_template.json
+
+# With MBPP tools (stdio)
+uv run sandbox --mcp-stdio "python mcp_tools_mbpp.py" sandbox_template.json
+
+# With MBPP tools (HTTP)
+uv run sandbox --mcp-server <URL>
+
+# With SWE-bench tools
+uv run sandbox --mcp-stdio "python mcp_tools_swebench.py" sandbox_template.json
 ```
 
 Submit Python code followed by the command delimiter:
@@ -169,3 +183,76 @@ The Sandbox returns the final answer in its structured result. The Agent is resp
 The Sandbox provides explicit feedback for syntax errors, runtime exceptions, unsupported input, timeouts, memory-limit violations, and worker communication failures.
 
 When available, previously captured stdout is preserved alongside the error message, allowing the Agent to inspect partial progress and correct its next action.
+
+### Testing Sandbox Restrictions
+
+Start the Sandbox:
+
+```bash
+uv run sandbox
+```
+
+Submit each Python snippet separately, followed by `<<<END_COMMAND>>>`. Verify the returned `status` and `sandbox_output` fields.
+
+| Test | Python code | Expected result |
+|---|---|---|
+| Basic execution | `print(42)` | `success`, output `42` |
+| Allowed import | `import math; print(math.sqrt(16))` | `success`, output `4.0` |
+| Forbidden import | `import subprocess` | `error`, import denied |
+| Allowed filesystem | `open("/tmp/agent/test.txt", "w").write("ok")` | `success` |
+| Forbidden filesystem | `open("/etc/passwd").read()` | `error`, `PermissionError` |
+| Syntax error | `print("hello"` | `syntax_error` |
+| Runtime exception | `print(1 / 0)` | `error`, `ZeroDivisionError` |
+| Final answer | `final_answer("Done")` | `final_answer` |
+
+### Execution Timeout
+
+```python
+print("Before timeout", flush=True)
+while True:
+    pass
+```
+
+**Expected:** `status="timeout"` with the partial output `"Before timeout"` preserved.
+
+### Memory Limit
+
+Temporarily configure `max_memory_mb` to `128` and restart the Sandbox:
+
+```python
+data = bytearray(200 * 1024 * 1024)
+for i in range(0, len(data), 4096):
+    data[i] = 1
+```
+
+**Expected:** `status="memory_limit"` when the worker exceeds the configured threshold. On macOS, memory monitoring is best-effort, so detection is not guaranteed.
+
+### Network Restriction
+
+Temporarily add `socket` to `authorized_imports` and restart the Sandbox:
+
+```python
+import socket
+s = socket.socket()
+s.connect(("127.0.0.1", 9999))
+```
+
+**Expected:** Network access denied with `PermissionError` or another OS-level permission error.
+
+### Partial Output on Errors
+
+```python
+print("Step 1 completed", flush=True)
+print("Step 2 completed", flush=True)
+x = 1 / 0
+```
+
+**Expected:** `status="error"`. Both printed messages should appear in `sandbox_output`, followed by the `ZeroDivisionError`.
+
+### Notes
+
+- Create the allowed directory beforehand: `mkdir -p /tmp/agent`.
+- The tests assume `/tmp/agent` is configured as an allowed directory and `math` is an authorized import.
+- Restore temporary configuration changes after testing.
+- Restart the Sandbox between tests when necessary because the worker maintains a persistent Python namespace.
+- These tests verify basic restrictions but do not constitute a complete security audit.
