@@ -156,7 +156,7 @@ def create_mcp_namespace(
 
     def mcp_call_tool(name_of_tool_MCP: str, **kwargs: Any) -> Any:
         return mcp_rpc(
-            "call_tool", name_of_tool_MCP=name_of_tool_MCP, arguments=kwargs
+            "call_tool", name=name_of_tool_MCP, arguments=kwargs
         )
 
     # def mcp_read_resource(uri: str):
