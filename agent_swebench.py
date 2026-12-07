@@ -5,6 +5,7 @@ import time
 import os
 import re
 import json
+import math
 from dotenv import load_dotenv, dotenv_values
 from pathlib import Path
 from typing import Annotated, cast, Any
@@ -134,7 +135,7 @@ def main(
         typer.Option(
             "--timeout",
             min=1,
-            max=2000,
+            max=99000,
             help="Timeout - Maximum time in seconds.",
         )
     ] = 900,
@@ -641,7 +642,8 @@ def main(
         llm_response_raw_text = ""
         sandbox_input = ""
         sandbox_output = ""
-        llm_retries = 0
+        if not last_llm_error:
+            llm_retries = 0
 
         typer.secho(f"==========  Prompt (step {llm_step_number}):",
                     fg=typer.colors.BLUE)
@@ -725,6 +727,38 @@ def main(
                     llm_response_raw_text = (
                         f"Error: Can`t get llm response'!\n{str(ex)}")
                     add_step(steps)
+                    llm_retries = 0
+                elif ("Error code: 429" in last_llm_error
+                      and "Please try again in" in last_llm_error):
+                    # Limit on tokens per minute (TPM)
+                    # match_ = re.search(
+                    # r"Please try again in (\d+(?:\.\d+)?)s", last_llm_error)
+                    match_ = re.search(
+                        "Please try again in"
+                        r" (?:(\d+)m)?(?:(\d+(?:\.\d+)?)s)?",
+                        last_llm_error)
+                    delay_ = 60  # Fallback default in seconds
+                    if match_ and (match_.group(1) or match_.group(2)):
+                        try:
+                            minutes_ = int(
+                                match_.group(1)) if match_.group(1) else 0
+                            seconds_ = float(
+                                match_.group(2)) if match_.group(2) else 0.0
+                            delay_ = min(
+                                math.ceil(minutes_ * 60 + seconds_) + 1, 120)
+                        except Exception:
+                            pass
+                    print("Exceeding the TPM (tokens per minute) limit "
+                          f"for all LLM API keys (wait {delay_}s.)")
+                    llm_retries += 1
+                    llm_finish = False
+                    with typer.progressbar(range(delay_),
+                                           label="Rate limit hit. Waiting"
+                                           ) as progress:
+                        for _ in progress:
+                            time.sleep(1)
+                    # time.sleep(delay_)
+                    llm_step_number -= 1
             continue
 
         if response.choices[0].message.tool_calls:
@@ -760,7 +794,7 @@ def main(
         messages.append(assistant_message)
 
         llm_finish_time = time.perf_counter()
-        llm_retries = llm.retries
+        llm_retries += llm.retries
         usage = response.usage
         if usage is not None:
             llm_input_tokens = usage.prompt_tokens
@@ -1348,6 +1382,7 @@ def main(
                 llm_finish = False
 
         add_step(steps)
+        llm_retries = 0
         # # Calculate duration in milliseconds accurately
         # llm_duration = int((llm_finish_time - llm_start_time) * 1000)
         # current_step = StepMetrics(
