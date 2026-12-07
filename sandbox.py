@@ -86,7 +86,7 @@ def schema_to_signature(tool: Tool, python_name: Optional[str] = None) -> str:
         result += f" [MCP name: {tool.name}]"
 
     if tool.description:
-        result += f"\n  Description: {tool.description}"
+        result += f"\n{tool.description}"
 
     return result
 
@@ -106,7 +106,7 @@ def manual(
         "use keyword arguments.\n",
         "Available tools:",
         "- final_answer(answer: str)" +
-        "\n  Description: terminate the agent loop and return the solution."
+        "\nterminate the agent loop and return the solution."
     ]
 
     registry = {tool.name: tool for tool in (tools or [])}
