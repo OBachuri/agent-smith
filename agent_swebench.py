@@ -537,13 +537,13 @@ def main(
             "You solve SWE-bench task "
             "on real Python project repositories"
             " inside Docker container.\n"
+            "There no access to network inside the "
+            "Docker - do not try install or download.\n"
             "Your objective is to fix the reported issue "
             "in the target repository and return a valid git patch.\n"
             "To work with repository you must use MCP tools via Sandbox.\n"
             "The Sandbox is ONLY an MCP tool interface! "
             "And only MCP tools have access to project repository.\n"
-            "Sandbox purpose is to call the available MCP functions "
-            "to interact with the target repository.\n"
             "The only permitted operations in sandbox code "
             "are calls to the available MCP tools.\n"
             "In Sandbox code you MUST NOT:\n"
@@ -552,6 +552,9 @@ def main(
             "- Run arbitrary Python scripts.\n"
             "- Try to read or write repository files "
             "using Python filesystem functions.\n"
+            "Example of tool call block: \n"
+            '```python\nprint(search_code(pattern="validate",'
+            ' file_pattern="*.py"))\n```\n<end_code>\n'
             "\n" + sandbox_manual + "\n"
             "\n"
             "# Coding rules:\n"
@@ -1214,7 +1217,7 @@ def main(
                         sandbox_input += code_txt + "\n"
                         try:
                             result_ = sandbox.run_tool(code_txt)
-                            error_sb = sb_call_check(sb_call, steps)
+                            error_sb = sb_call_check(code_txt, steps)
                         except Exception as ex:
                             error_ = (f"Sandbox call Error: {str(ex)} \n"
                                       f"The call:\n{code_txt}")
