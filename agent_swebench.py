@@ -19,6 +19,7 @@ from src.agent_utils import it_is_tool_call, mpc_result_to_txt
 # from src.agent_utils import extract_function_code
 from src.agent_utils import normalize_json_arguments, check_str_is_json_dict
 from src.agent_utils import parse_ernie_tool_calls, is_empty_or_empty_json
+from src.agent_utils import sb_call_check
 
 from openai.types.chat import ChatCompletionMessageParam
 
@@ -536,13 +537,13 @@ def main(
             "You solve SWE-bench task "
             "on real Python project repositories"
             " inside Docker container.\n"
+            "There no access to network inside the "
+            "Docker - do not try install or download.\n"
             "Your objective is to fix the reported issue "
             "in the target repository and return a valid git patch.\n"
             "To work with repository you must use MCP tools via Sandbox.\n"
             "The Sandbox is ONLY an MCP tool interface! "
             "And only MCP tools have access to project repository.\n"
-            "Sandbox purpose is to call the available MCP functions "
-            "to interact with the target repository.\n"
             "The only permitted operations in sandbox code "
             "are calls to the available MCP tools.\n"
             "In Sandbox code you MUST NOT:\n"
@@ -551,6 +552,9 @@ def main(
             "- Run arbitrary Python scripts.\n"
             "- Try to read or write repository files "
             "using Python filesystem functions.\n"
+            "Example of tool call block: \n"
+            '```python\nprint(search_code(pattern="validate",'
+            ' file_pattern="*.py"))\n```\n'
             "\n" + sandbox_manual + "\n"
             "\n"
             "# Coding rules:\n"
@@ -642,6 +646,7 @@ def main(
         llm_response_raw_text = ""
         sandbox_input = ""
         sandbox_output = ""
+        error_sb = ""
         if not last_llm_error:
             llm_retries = 0
 
@@ -696,9 +701,18 @@ def main(
             error_txt += f"Error: Can`t get llm response'!\n{str(ex)}"
             if not last_llm_error:
                 last_llm_error = str(ex)
-                if ("Error code: 500" in last_llm_error
+                if (("Error code: 500" in last_llm_error
                    and "XML syntax error" in last_llm_error
-                   and "[METAL]" not in last_llm_error):
+                   and "[METAL]" not in last_llm_error)
+                   or ("Error code: 400" in last_llm_error
+                       and (("Tool choice is none, "
+                             "but model called a tool") in last_llm_error
+                            or
+                            ("Failed to parse tool call "
+                             "arguments as JSON") in last_llm_error
+                            or
+                            ("tool call validation "
+                             "failed") in last_llm_error))):
                     sandbox_output = (
                         "I got this error:\n"
                         f"{ex}"
@@ -710,10 +724,11 @@ def main(
                         "- <function=...> structures\n"
                         "- Native OpenAI tool calls\n"
                         "- JSON tool-call objects\n\n"
-                        "I am expecting Python block with "
-                        "call of functions available within the Sandbox.\n"
+                        "I am expecting only ONE Python "
+                        "block per responds with "
+                        "call of one function available within the Sandbox.\n"
                         "Example:\n"
-                        '```python\nlist_files("*.py")\n``` \n')
+                        '```python\nlist_files("*.py")\n```\n')
                     messages.append(
                         cast(
                             ChatCompletionMessageParam,
@@ -935,6 +950,7 @@ def main(
                     # print("=====", sandbox_input)
                     try:
                         result_ = sandbox.run_tool(sb_call)
+                        error_sb = sb_call_check(sb_call, steps)
                     except Exception as ex:
                         error_ = (f"Sandbox call Error: {str(ex)} \n"
                                   f"The call:\n{sb_call}")
@@ -1093,6 +1109,7 @@ def main(
                             # print("=====", sandbox_input)
                             try:
                                 result_ = sandbox.run_tool(sb_call)
+                                error_sb = sb_call_check(sb_call, steps)
                             except Exception as ex:
                                 error_ = (f"Sandbox call Error: {str(ex)} \n"
                                           f"The call:\n{sb_call}")
@@ -1200,6 +1217,7 @@ def main(
                         sandbox_input += code_txt + "\n"
                         try:
                             result_ = sandbox.run_tool(code_txt)
+                            error_sb = sb_call_check(code_txt, steps)
                         except Exception as ex:
                             error_ = (f"Sandbox call Error: {str(ex)} \n"
                                       f"The call:\n{code_txt}")
@@ -1268,6 +1286,7 @@ def main(
                             sandbox_input += code_txt + "\n"
                             try:
                                 result_ = sandbox.run_tool(code_txt)
+                                error_sb = sb_call_check(code_txt, steps)
                             except Exception as ex:
                                 error_ = (f"Sandbox call Error: {str(ex)} \n"
                                           f"The call:\n{code_txt}")
@@ -1381,6 +1400,18 @@ def main(
                          }))
                 llm_finish = False
 
+        if error_sb:
+            sandbox_output += f"\n[{error_sb}]"
+            messages.append(
+                cast(ChatCompletionMessageParam,
+                     {
+                        "role": "user",
+                        "content": error_sb
+                     }))
+            if error_sb[:6] == "Error:":
+                llm_finish = True
+                error_txt += error_sb
+
         add_step(steps)
         llm_retries = 0
         # # Calculate duration in milliseconds accurately
@@ -1425,6 +1456,8 @@ def main(
                f"(minutes:seconds) = {duration}s")
     typer.echo(f"  Input tokens: {total_input_tokens}")
     typer.echo(f"  Output tokens: {total_output_tokens}")
+    typer.echo("  Total tokens: "
+               f"{total_output_tokens+total_input_tokens}")
 
     final_success = False
     if not solution:

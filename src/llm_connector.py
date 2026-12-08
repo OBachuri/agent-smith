@@ -67,7 +67,7 @@ class LLMConnector:
 
         if isinstance(exc, APIStatusError):
             return exc.status_code in {
-                401, 403, 408, 429, 500, 502, 503, 504
+                401, 403, 408, 413, 429, 500, 502, 503, 504
             }
 
         return False

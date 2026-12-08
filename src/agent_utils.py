@@ -3,6 +3,7 @@ from typing import Any
 import ast
 import re
 import xml.etree.ElementTree as ET
+from src.config_model import StepMetrics
 
 
 def is_empty_or_empty_json(raw: Any) -> bool:
@@ -523,4 +524,18 @@ def extract_function_code(txt_code: str, function_definition: str) -> str:
                 extracted = ast.get_source_segment(txt_code, node)
                 return extracted if extracted is not None else ""
 
+    return ""
+
+
+def sb_call_check(current_call_str: str, steps: list[StepMetrics]) -> str:
+    """ Check if LLM call the same previously """
+
+    if not steps:
+        return ""
+    if steps[-1].sandbox_input.strip() == current_call_str.strip():
+        if (len(steps) > 2
+           and steps[-2].sandbox_input.strip() == current_call_str.strip()):
+            return "Error: A third identical sanbox call in a row."
+        return ("You try to call the same tools in a row without any change. "
+                "Next the same call will fail all the task!")
     return ""
