@@ -554,7 +554,7 @@ def main(
             "using Python filesystem functions.\n"
             "Example of tool call block: \n"
             '```python\nprint(search_code(pattern="validate",'
-            ' file_pattern="*.py"))\n```\n<end_code>\n'
+            ' file_pattern="*.py"))\n```\n'
             "\n" + sandbox_manual + "\n"
             "\n"
             "# Coding rules:\n"
