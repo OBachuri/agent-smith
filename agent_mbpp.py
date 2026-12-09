@@ -1067,6 +1067,11 @@ def main(
         error_txt += "Maximum number of input tokens reached!\n"
     if total_output_tokens > max_out_tokens:
         error_txt += "Maximum number of output tokens reached!\n"
+    if duration > max_time_s:
+        error_txt += (
+            "Time is up! "
+            f"(Duration: {duration}s > "
+            f"Max time: {max_time_s}s)\n")
 
     if final_success:
         typer.echo('✅ Result: Success')

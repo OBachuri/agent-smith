@@ -19,9 +19,11 @@
 ### Models:
 |	Name	|	Id	|	Provider	|
 | --- | --- | --- |
-|	GPT-OSS-120b	|	openai/gpt-oss-120b	|	groq.com	|
-|	Codestral-2508	|	codestral-2508	|	mistral.ai	|
-|	Qwen3.8-27B-MLX	|	qwen3.8:27b-mlx	|	Ollama on Mac M4 24Gb RAM	|
+|	[GPT-OSS-120b](https://developers.openai.com/api/docs/models/gpt-oss-120b)	|	openai/gpt-oss-120b	|	groq.com	|
+|	[Codestral-2508](https://docs.mistral.ai/models/codestral-25-08)	|	codestral-2508	|	mistral.ai	|
+|	[Gemini 3.5 Flash-Lite](https://aistudio.google.com/docs/models/gemini-3.5-flash-lite)	|	gemini-3.5-flash-lite	|	googleapis.com	|
+|	[Qwen3.8-27B-MLX](https://huggingface.co/Qwen/Qwen3.8-27B)	|	qwen3.8:27b-mlx	|	Ollama on Mac M4 24Gb RAM	|
+
 
 
 
@@ -45,6 +47,14 @@
 |	sympy__sympy-20428	|	codestral-2508	|	Fail: Solution not pass tests |	Yes, but it fail tests	|	275911	|	274762	|	1149	|	97s	|	30	|
 |	django__django-11066	|	codestral-2508	|	Pass	|	Yes	|	19120	|	18901	|	219	|	28s	|	8	|
 |	django__django-13512	|	codestral-2508	|	Fail: Solution not pass tests |	Yes, but it fail tests	|	11658	|	11528	|	130	|	27s	|	5	|
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+|	pydata__xarray-4629	|	gemini-3.5-flash-lite	|	Pass	|	Yes	|	28079	|	27909	|	170	|	15s	|	6	|
+|	sympy__sympy-14711	|	gemini-3.5-flash-lite	|	Fail: >300k input tokens	|	No - Passed the tests but newer called final_answer()	|	337315	|	336248	|	1067	|	60s	|	26	|
+|	sympy__sympy-13480	|	gemini-3.5-flash-lite	|	Pass	|	Yes	|	12447	|	12291	|	156	|	41s	|	6	|
+|	sympy__sympy-18189	|	gemini-3.5-flash-lite	|	Pass	|	Yes	|	13518	|	13318	|	200	|	53s	|	5	|
+|	sympy__sympy-20428	|	gemini-3.5-flash-lite	|	Fail: >300k input tokens	|	No	|	309736	|	308695	|	1041	|	51s	|	22	|
+|	django__django-11066	|	gemini-3.5-flash-lite	|	Pass	|	Yes	|	26049	|	25849	|	200	|	105s	|	7	|
+|	django__django-13512	|	gemini-3.5-flash-lite	|	Pass	|	Yes	|	195416	|	194629	|	787	|	311s	|	20	|
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 |	pydata__xarray-4629	|	qwen3.8:27b-mlx	|	Pass	|	Yes	|	13119	|	12991	|	136	|	128s	|	6	|
 |	sympy__sympy-14711	|	qwen3.8:27b-mlx	|	Pass	|	Yes	|	65167	|	63731	|	1436	|	192s	|	18	|
