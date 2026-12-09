@@ -569,6 +569,12 @@ def main(
             " ran them and received a successful exit code.\n"
             "\n"
             "# Mandatory workflow:\n"
+            "There must be at list 3 steps:\n"
+            "1) search code, read files\n"
+            "2) change and then run tests ```run_tests()```\n"
+            "3) if test success: call ```final_answer(get_patch())``` \n"
+            "  else: go to step 1) or 2)\n"
+            "- You must never put call for different steps in one response!\n"
             "- Search for relevant functions, classes, error messages,"
             " or expressions using search_code"
             " or search_function_or_class_definition_in_code.\n"
@@ -628,6 +634,7 @@ def main(
     max_tool_retries = 3
     tool_call_error = 0
     last_llm_error = ""
+    delay_API_s = 0
 
     while (
             llm_step_number < max_iterations
@@ -744,14 +751,22 @@ def main(
                     add_step(steps)
                     llm_retries = 0
                 elif ("Error code: 429" in last_llm_error
-                      and "Please try again in" in last_llm_error):
+                      and ("Please try again in" in last_llm_error
+                           or "Please retry in" in last_llm_error
+                           )):
                     # Limit on tokens per minute (TPM)
                     # match_ = re.search(
                     # r"Please try again in (\d+(?:\.\d+)?)s", last_llm_error)
-                    match_ = re.search(
-                        "Please try again in"
-                        r" (?:(\d+)m)?(?:(\d+(?:\.\d+)?)s)?",
-                        last_llm_error)
+                    if "Please retry in" in last_llm_error:
+                        match_ = re.search(
+                            "Please retry in"
+                            r" (?:(\d+)m)?(?:(\d+(?:\.\d+)?)s)?",
+                            last_llm_error)
+                    else:
+                        match_ = re.search(
+                            "Please try again in"
+                            r" (?:(\d+)m)?(?:(\d+(?:\.\d+)?)s)?",
+                            last_llm_error)
                     delay_ = 60  # Fallback default in seconds
                     if match_ and (match_.group(1) or match_.group(2)):
                         try:
@@ -767,6 +782,7 @@ def main(
                           f"for all LLM API keys (wait {delay_}s.)")
                     llm_retries += 1
                     llm_finish = False
+                    delay_API_s += delay_
                     with typer.progressbar(range(delay_),
                                            label="Rate limit hit. Waiting"
                                            ) as progress:
@@ -774,6 +790,20 @@ def main(
                             time.sleep(1)
                     # time.sleep(delay_)
                     llm_step_number -= 1
+                elif ("Error code: 503" in last_llm_error
+                      and "Please try again" in last_llm_error):
+                    delay_ = 11
+                    llm_retries += 1
+                    llm_finish = False
+                    delay_API_s += delay_
+                    with typer.progressbar(range(delay_),
+                                           label="Waiting"
+                                           ) as progress:
+                        for _ in progress:
+                            time.sleep(1)
+                    # time.sleep(delay_)
+                    llm_step_number -= 1
+
             continue
 
         if response.choices[0].message.tool_calls:
@@ -1447,16 +1477,20 @@ def main(
         typer.echo("-"*20)
 
     typer.echo("✔ Done!")
-    typer.echo(f"  Steps: {llm_step_number}")
+    typer.echo(f"👣 Steps: {llm_step_number}")
     end_time = time.perf_counter()
     # Calculate duration
     duration = int(end_time - start_time)
     typer.echo("⏱ Execution time: "
                f"{duration // 60}:{duration % 60} "
                f"(minutes:seconds) = {duration}s")
-    typer.echo(f"  Input tokens: {total_input_tokens}")
-    typer.echo(f"  Output tokens: {total_output_tokens}")
-    typer.echo("  Total tokens: "
+    if delay_API_s > 0:
+        typer.echo("⏳ Delay because of provider free API "
+                   f"restriction: {delay_API_s}s")
+        typer.echo(f"⏱️ Net time: {duration - delay_API_s}s")
+    typer.echo(f"> Input tokens: {total_input_tokens}")
+    typer.echo(f"< Output tokens: {total_output_tokens}")
+    typer.echo("📈 Total tokens: "
                f"{total_output_tokens+total_input_tokens}")
 
     final_success = False
