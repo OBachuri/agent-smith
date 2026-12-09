@@ -886,11 +886,11 @@ class Sandbox:
                     if status == "memory_limit":
                         await self._stop_worker()
                     elif status == "final_answer":
-                        answer = message["answer"]
+                        answer = message.get("answer", "")
                         return SandboxIntermediateResult(
                             success=True,
                             tool_name="final_answer",
-                            sandbox_output=answer,
+                            sandbox_output="".join(pieces),
                             status="final_answer",
                             final_answer=answer,
                             truncated=(truncated or tool_truncated)
