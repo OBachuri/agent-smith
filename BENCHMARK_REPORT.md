@@ -20,6 +20,7 @@
 |	Name	|	Id	|	Provider	|
 | --- | --- | --- |
 |	[GPT-OSS-120b](https://developers.openai.com/api/docs/models/gpt-oss-120b)	|	openai/gpt-oss-120b	|	groq.com	|
+|	[GPT-OSS-20b](https://developers.openai.com/api/docs/models/gpt-oss-20b)	|	openai/gpt-oss-20b	|	groq.com	|
 |	[Codestral-2508](https://docs.mistral.ai/models/codestral-25-08)	|	codestral-2508	|	mistral.ai	|
 |	[Gemini 3.5 Flash-Lite](https://aistudio.google.com/docs/models/gemini-3.5-flash-lite)	|	gemini-3.5-flash-lite	|	googleapis.com	|
 |	[Qwen3.8-27B-MLX](https://huggingface.co/Qwen/Qwen3.8-27B)	|	qwen3.8:27b-mlx	|	Ollama on Mac M4 24Gb RAM	|
@@ -38,7 +39,15 @@
 |	sympy__sympy-18189	|	openai/gpt-oss-120b	|	Pass	|	Yes	|	107834	|	106430	|	1404	|	48s	|	15	|
 |	sympy__sympy-20428	|	openai/gpt-oss-120b	|	Fail: >300k input tokens	|	No	|	317461	|	315369	|	2092	|	54s	|	30	|
 |	django__django-11066	|	openai/gpt-oss-120b	|	Pass	|	Yes	|	53734	|	52942	|	999	|	37s	|	11	|
-|	django__django-13512	|	openai/gpt-oss-120b	|	Fail: >30 steps	|	No	|	302492	|	298923	|	3569	|	36s	|	40	|
+|	django__django-13512	|	openai/gpt-oss-120b	|	Pass	|	Yes	|	135149	|	133741	|	1408	|	25s	|	20	|
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+|	pydata__xarray-4629	|	openai/gpt-oss-20b	|	Pass	|	Yes	|	41747	|	41747	|	413	|	12s	|	9	|
+|	sympy__sympy-14711	|	openai/gpt-oss-20b	|	Pass	|	Yes	|	31210	|	29734	|	1476	|	12s	|	11	|
+|	sympy__sympy-13480	|	openai/gpt-oss-20b	|	Pass	|	Yes	|	10607	|	10242	|	365	|	16s	|	6	|
+|	sympy__sympy-18189	|	openai/gpt-oss-20b	|	Pass	|	Yes	|	100896	|	100010	|	886	|	79s	|	17	|
+|	sympy__sympy-20428	|	openai/gpt-oss-20b	|	Fail: >300k input tokens	|	No	|	307658	|	304880	|	2778	|	32s	|	29	|
+|	django__django-11066	|	openai/gpt-oss-20b	|	Fail: (call the same tool in a loop)	|	No	|	36432	|	35882	|	550	|	3s	|	9	|
+|	django__django-13512	|	openai/gpt-oss-20b	|	Pass	|	Yes	|	101301	|	100294	|	1007	|	22s	|	15	|
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 |	pydata__xarray-4629	|	codestral-2508	|	Pass	|	Yes	|	11722	|	11604	|	118	|	14s	|	5	|
 |	sympy__sympy-14711	|	codestral-2508	|	Fail: >30 steps (reads the same files in a loop)	|	No	|	102938	|	101964	|	974	|	29s	|	30	|
@@ -71,3 +80,7 @@
 ### Intermediary metrics
 
 |	Model / Task	|	First read file	|	First edit	file |	First run tests	|	final_answer step | Tests-pass -> final_answer gap |
+|	before:	|
+|	django__django-13512	|	openai/gpt-oss-120b	|	Fail: >30 steps	|	No	|	302492	|	298923	|	3569	|	36s	|	40	|
+|	after:	|
+|	django__django-13512	|	openai/gpt-oss-120b	|	Pass	|	Yes	|	135149	|	133741	|	1408	|	25s	|	20	|
