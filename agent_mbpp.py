@@ -202,6 +202,8 @@ def main(
     typer.echo(f"📂 Task file: {task_file}")
     typer.echo(f"📥 Output file: {output}")
 
+    load_dotenv()
+
     if not provider_api_key:
         if provider_api_keys_file is not None:
             typer.echo(f"Reading API keys from file: {provider_api_keys_file}")
@@ -260,7 +262,7 @@ def main(
     if not provider_url:
         provider_url = os.getenv("LLM_PROVIDER_URL", "")
         if not provider_url:
-            load_dotenv()
+            # load_dotenv()
             provider_url = os.getenv("LLM_PROVIDER_URL", "")
     if not provider_url:
         typer.secho("Error: Missing LLM_PROVIDER_URL!",
@@ -272,9 +274,22 @@ def main(
         model_name = os.getenv("LLM_MODEL",
                                os.getenv("LLM_MODEL_NAME", ""))
         if not model_name:
-            load_dotenv()
+            # load_dotenv()
             model_name = os.getenv("LLM_MODEL",
                                    os.getenv("LLM_MODEL_NAME", ""))
+
+    if (not is_reasoning and os.getenv("AS_LLM_REASONING", False)):
+        is_reasoning = True
+
+    if (not print_debug and os.getenv("AS_PRINT_DEBUG", False)):
+        print_debug = True
+
+    if (not tool_sandbox and os.getenv("AS_LLM_TOOL_SANDBOX", False)):
+        tool_sandbox = True
+
+    if (not disable_tool_validation
+       and os.getenv("AS_LLM_DISABLE_TOOL_VALIDATION", False)):
+        disable_tool_validation = True
 
     typer.echo(f"🤖 Model name: {model_name}")
     typer.echo(f"🌐 Provider URL: {provider_url}")
