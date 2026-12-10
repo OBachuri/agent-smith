@@ -947,7 +947,7 @@ def main(
                             continue
                     else:
                         if not is_empty_or_empty_json(
-                             tool_call.function.arguments):
+                                tool_call.function.arguments):
                             arg_str = mpc_arguments_to_python(
                                 tool_call.function.arguments)
                             if not arg_str:
@@ -1408,7 +1408,7 @@ def main(
                     "containing a call of available in Sandbox functions!"
                     "\nExample:\n"
                     '```python\nrun_tests()\n``` \n'
-                    )
+                )
             elif tool_call_error == 2:
                 sandbox_output = (
                     "No solution was provided, "
@@ -1427,8 +1427,8 @@ def main(
                 messages.append(
                     cast(ChatCompletionMessageParam,
                          {
-                            "role": "user",
-                            "content": sandbox_output
+                             "role": "user",
+                             "content": sandbox_output
                          }))
                 llm_finish = False
 
@@ -1437,8 +1437,8 @@ def main(
             messages.append(
                 cast(ChatCompletionMessageParam,
                      {
-                        "role": "user",
-                        "content": error_sb
+                         "role": "user",
+                         "content": error_sb
                      }))
             if error_sb[:6] == "Error:":
                 llm_finish = True
