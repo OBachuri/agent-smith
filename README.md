@@ -191,6 +191,12 @@ Run `make test-docker` for real container, patch and cleanup checks.
 - Openrouter: https://openrouter.ai
 - Groq:  https://console.groq.com/docs/
 
+Set `LLM_REQUESTS_PER_MINUTE` in `.env` or the file supplied with
+`--provider-api-keys-file` to space model requests within one agent process.
+The next request waits for the configured interval after the previous attempt
+ends. This applies across all configured keys, including retries. For example,
+`LLM_REQUESTS_PER_MINUTE=4` adds a 15-second pause between attempts.
+
 ### AI Usage
 
 Tools Used: ChatGPT (GPT-5, GPT-6, Gemini 2.5 and 3.0)

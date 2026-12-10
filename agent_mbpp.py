@@ -281,19 +281,21 @@ def main(
     typer.echo(f" Print debug: {print_debug}")
     typer.echo("-"*20)
 
-    provider = ProviderConfig(
-        name=os.getenv("LLM_PROVIDER_NAME", f"Provider({provider_url})"),
-        base_url=provider_url,
-        model=model_name,
-        api_keys=api_keys
-    )
-
-    # connect to LLM Provide
     try:
+        rpm = os.getenv("LLM_REQUESTS_PER_MINUTE")
+        if rpm is None and provider_api_key:
+            rpm = dotenv_values().get("LLM_REQUESTS_PER_MINUTE")
+        provider = ProviderConfig(
+            name=os.getenv("LLM_PROVIDER_NAME", f"Provider({provider_url})"),
+            base_url=provider_url,
+            model=model_name,
+            api_keys=api_keys,
+            requests_per_minute=int(rpm) if rpm else None,
+        )
         llm = LLMConnector(provider)
     except Exception as ex:
         typer.secho(
-            f"Error: Can`t connect to LLM Provider ({provider})'!\n{ex}",
+            f"Error: Can't configure provider {provider_url}.\n{ex}",
             fg=typer.colors.RED, err=True)
         typer.Exit(code=1)
         return
