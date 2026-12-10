@@ -172,6 +172,15 @@ def it_is_python_code(txt: str) -> bool:
         return False
 
 
+def extract_python_blocks(text: str) -> list[str]:
+    """Prefer Python-labeled fences and skip incomplete blocks."""
+    blocks = re.findall(r"```python(.*?)```", text, re.DOTALL)
+    if blocks:
+        return blocks
+    return [block for block in re.findall(r"```(.*?)```", text, re.DOTALL)
+            if it_is_python_code(block)]
+
+
 def it_is_tool_call(code_txt: str, func_lst: list[str]) -> list[str]:
 
     """ Check if in text Python code with tool call"""

@@ -14,6 +14,7 @@ from src.config_model import MBPPTaskInput, StepMetrics, SolutionOutput
 from src.sandbox_connector import SandboxClient
 from src.agent_utils import mpc_arguments_to_python, it_is_python_code
 from src.agent_utils import it_is_tool_call, mpc_result_to_txt
+from src.agent_utils import extract_python_blocks
 from src.agent_utils import extract_function_code
 from src.agent_utils import normalize_json_arguments, check_str_is_json_dict
 from src.agent_utils import parse_ernie_tool_calls
@@ -833,49 +834,10 @@ def main(
                                 llm_finish = True
                         continue
 
-                # try to find Python code
-                start = 0
-                while (start >= 0):
-                    start = str_.find("```python", start)
-                    if start >= 0:
-                        end = str_.find("```", start + 9)
-                        if end > start:
-                            python_text.append(str_[start+9:end])
-                            start = max(start, end) + 3
-                if not python_text:
-                    start = 0
-                    while (start >= 0):
-                        start = str_.find("```", start)
-                        if start >= 0:
-                            end = str_.find("```", start + 3)
-                            if end > start:
-                                code_txt = str_[start+3:end]
-                                start = max(start, end) + 3
-                                if it_is_python_code(code_txt):
-                                    python_text.append(code_txt)
+                python_text = extract_python_blocks(str_)
 
-            # if not find python code in content - try to find it in reasoning
-            if (not python_text) and reasoning:
-                str_ = str(reasoning).strip()
-                start = 0
-                while (start >= 0):
-                    start = str_.find("```python", start)
-                    if start >= 0:
-                        end = str_.find("```", start + 9)
-                        if end > start:
-                            python_text.append(str_[start+9:end])
-                            start = max(start, end) + 3
-                if not python_text:
-                    start = 0
-                    while (start >= 0):
-                        start = str_.find("```", start)
-                        if start >= 0:
-                            end = str_.find("```", start + 3)
-                            if end > start:
-                                code_txt = str_[start+3:end]
-                                start = max(start, end) + 3
-                                if it_is_python_code(code_txt):
-                                    python_text.append(code_txt)
+            if not python_text and reasoning:
+                python_text = extract_python_blocks(str(reasoning).strip())
 
             if not python_text and response.choices[0].message.content:
                 # May be full model answer is Python code
