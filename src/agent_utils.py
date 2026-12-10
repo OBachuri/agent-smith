@@ -27,6 +27,50 @@ def is_empty_or_empty_json(raw: Any) -> bool:
         return False
 
 
+def read_tools_properties(str_json: str) -> dict[str, Any]:
+    """
+    Read tools properties json in dict:
+    {tool_name: [{property:[types]}]
+    """
+
+    if not str_json:
+        return {}
+
+    try:
+        d_ = json.loads(str_json)
+    except Exception as ex:
+        print("Error decoding tools properties:", ex)
+        return {}
+
+    tools_atr = {}
+    try:
+        for i_ in d_:
+            name = i_.get("name", "")
+            if not name:
+                continue
+            pr_out = {}
+            in_sh_ = i_.get("input_schema", None)
+            if in_sh_:
+                pr_ = in_sh_.get("properties", None)
+                for p_ in pr_:
+                    tt_ = pr_[p_].get("type", None)
+                    if tt_:
+                        pr_out[p_] = [tt_]
+                        continue
+                    tt_ = pr_[p_].get("anyOf", None)
+                    if tt_:
+                        t_ = []
+                        for ap in tt_:
+                            type_ = ap.get("type", None)
+                            if type_:
+                                t_.append(type_)
+                        pr_out[p_] = t_
+            tools_atr[name] = pr_out
+    except Exception as ex:
+        print("Error decoding tools properties:", ex)
+    return tools_atr
+
+
 def check_str_is_json_dict(raw: Any) -> bool:
     if not isinstance(raw, str):
         return False
@@ -128,7 +172,51 @@ def normalize_json_arguments(raw: Any) -> dict[str, Any]:
     return result
 
 
-def mpc_arguments_to_python(arg_json: Any) -> str:
+def is_integer(s: Any) -> bool:
+    try:
+        int(s)
+        return True
+    except ValueError:
+        return False
+
+
+def is_float(s: Any) -> bool:
+    try:
+        float(s)
+        return True
+    except ValueError:
+        return False
+
+
+def _mpc_param_type_check(name: str,
+                          val_: Any,
+                          tools_properties_dict: dict[str, Any] = {}) -> Any:
+    if not tools_properties_dict:
+        return val_
+    tpd_ = tools_properties_dict.get(name, {})
+    if not tpd_:
+        return val_
+    if isinstance(val_, str):
+        if "string" in tpd_:
+            return val_
+        v_ = val_.strip().lower()
+        if (not val_) and ("null" in tpd_ or 'None' in tpd_):
+            return None
+        if ("integer" in tpd_ and is_integer(v_)):
+            return int(v_)
+        if ("number" in tpd_ and is_float(v_)):
+            return float(v_)
+        if "boolean" in tpd_:
+            if v_ == 'false' or v_ == 'f' or v_ == '0':
+                return False
+            if v_ == 'true' or v_ == 't' or v_ == '1':
+                return True
+    return val_
+
+
+def mpc_arguments_to_python(arg_json: Any,
+                            tools_properties_dict: dict[str, Any] = {}
+                            ) -> str:
     """ Convert list of function argument from json in Python style """
 
     if not arg_json:
@@ -147,6 +235,8 @@ def mpc_arguments_to_python(arg_json: Any) -> str:
             if arg_str:
                 arg_str += ", "
             d = data.get(d_key, None)
+            d = _mpc_param_type_check(
+                str(d_key), d, tools_properties_dict)
             if d is None:
                 arg_str += d_key + "=None"
             else:
