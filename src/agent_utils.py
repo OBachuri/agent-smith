@@ -182,7 +182,6 @@ def extract_python_blocks(text: str) -> list[str]:
 
 
 def it_is_tool_call(code_txt: str, func_lst: list[str]) -> list[str]:
-
     """ Check if in text Python code with tool call"""
 
     # First try to find with text search
