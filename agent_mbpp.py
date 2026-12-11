@@ -14,10 +14,10 @@ from src.config_model import MBPPTaskInput, StepMetrics, SolutionOutput
 from src.sandbox_connector import SandboxClient
 from src.agent_utils import mpc_arguments_to_python, it_is_python_code
 from src.agent_utils import it_is_tool_call, mpc_result_to_txt
-from src.agent_utils import extract_python_blocks
 from src.agent_utils import extract_function_code
 from src.agent_utils import normalize_json_arguments, check_str_is_json_dict
 from src.agent_utils import parse_ernie_tool_calls
+from src.agent_utils import extract_python_blocks
 
 from openai.types.chat import ChatCompletionMessageParam
 
@@ -162,6 +162,16 @@ def main(
             help=("Print Provider model list."),
         )
     ] = False,
+    # 4 = gives the provider a 15-second pause after each attempt.
+    requests_per_minute: Annotated[
+        int,
+        typer.Option(
+            "--timeout",
+            min=0,
+            max=9000,
+            help="Maximum request to LLM in minute.",
+        )
+    ] = 0,
 
 ) -> None:
 
@@ -292,26 +302,31 @@ def main(
        and os.getenv("AS_LLM_DISABLE_TOOL_VALIDATION", False)):
         disable_tool_validation = True
 
+    if requests_per_minute == 0:
+        try:
+            requests_per_minute = int(os.getenv("LLM_REQUESTS_PER_MINUTE", 0))
+        except Exception:
+            pass
+
     typer.echo(f"🤖 Model name: {model_name}")
     typer.echo(f"🌐 Provider URL: {provider_url}")
     typer.echo(f" Print debug: {print_debug}")
     typer.echo("-"*20)
 
+    provider = ProviderConfig(
+        name=os.getenv("LLM_PROVIDER_NAME", f"Provider({provider_url})"),
+        base_url=provider_url,
+        model=model_name,
+        api_keys=api_keys,
+        requests_per_minute=requests_per_minute,
+    )
+
+    # connect to LLM Provide
     try:
-        rpm = os.getenv("LLM_REQUESTS_PER_MINUTE")
-        if rpm is None and provider_api_key:
-            rpm = dotenv_values().get("LLM_REQUESTS_PER_MINUTE")
-        provider = ProviderConfig(
-            name=os.getenv("LLM_PROVIDER_NAME", f"Provider({provider_url})"),
-            base_url=provider_url,
-            model=model_name,
-            api_keys=api_keys,
-            requests_per_minute=int(rpm) if rpm else None,
-        )
         llm = LLMConnector(provider)
     except Exception as ex:
         typer.secho(
-            f"Error: Can't configure provider {provider_url}.\n{ex}",
+            f"Error: Can`t connect to LLM Provider ({provider})'!\n{ex}",
             fg=typer.colors.RED, err=True)
         typer.Exit(code=1)
         return
@@ -421,14 +436,42 @@ def main(
     else:
         tools_list = []
 
+    # "content": "You are a Python coding agent.\n"
+    # "You must use MCP tools run_tests via Sandbox to check "
+    # "candidate code and then submit the verified solution "
+    # "code using final_answer.\n"
+    # "\n"+sandbox_manual+"\n"
+    # "Sandbox for call tools, not try you code withot tools\n"
+    # "There must be at list 2 steps:\n"
+    # "1) test candidate code using run_tests\n"
+    # '2) if test success: call final_answer \n'
+    # "You must never put call for different "
+    # "steps in one response!\n"
+    # "Always call final_answer(solution) after passing test.\n"
+
     messages: list[ChatCompletionMessageParam] = [
         {
             "role": "system",
             "content": "You are a Python coding agent.\n"
-            "You must use MCP tools via Sandbox to check "
-            "candidate code. "
-            "Submit the verified solution code using final_answer()"
-            "\n"+sandbox_manual,
+            "Use tools 'run_tests()' to test candidate code.\n"
+            "Then return solutions using 'final_answer()'\n"
+            "NO explanation and NO thinkin.\n"
+            "You must responce ONLY Python block "
+            "with tool call that will be executed in Sandbox.\n"
+            "Example:\n"
+            "```python\n"
+            'run_tests(code="""def f_ge_10(a):\n    return bool(a>=10)""", '
+            'test_list=["assert f_ge_10(11)==True",'
+            '"assert f_ge_10(9)==False"])\n'
+            "```\n"+sandbox_manual+"\n"
+            "Sandbox for call tools, not to try you code withot tools\n"
+            "There must be at list 2 steps:\n"
+            "1) test candidate code using run_tests\n"
+            '2) if test success: call final_answer \n'
+            "You must never put call for different "
+            "steps in one response!\n"
+            "Always call final_answer(solution) after passing test.\n"
+            "\n",
         },
         {
             "role": "user",
@@ -467,7 +510,7 @@ def main(
             and total_output_tokens < max_out_tokens
             and (int(time.perf_counter() - start_time) < max_time_s)
             and sandbox.health_check()
-    ):
+            ):
         llm_step_number += 1
         llm_finish = True
         llm_input_tokens = 0
@@ -612,10 +655,10 @@ def main(
                         messages.append(
                             cast(ChatCompletionMessageParam,
                                  {
-                                     "role": "tool",
-                                     "tool_call_id": call_id,
-                                     "content": ("Error: Tool (name="
-                                                 f"{tool_name}) not found!")
+                                    "role": "tool",
+                                    "tool_call_id": call_id,
+                                    "content": ("Error: Tool (name="
+                                                f"{tool_name}) not found!")
                                  }))
                         tool_call_error += 1
                         if tool_call_error < max_tool_retries:
@@ -645,7 +688,7 @@ def main(
                                             'as arguments "code" must be '
                                             'Python style call of function'
                                             f'from list: {sandbox_tools_list}"'
-                                        )
+                                            )
                                     }))
                             tool_call_error += 1
                             if tool_call_error < max_tool_retries:
@@ -668,7 +711,7 @@ def main(
                                             f'tool_name="{tool_name}",\n'
                                             'arguments="'
                                             f'{tool_call.function.arguments}"'
-                                        )
+                                            )
                                     }))
                             tool_call_error += 1
                             if tool_call_error < max_tool_retries:
@@ -690,9 +733,9 @@ def main(
                     messages.append(
                         cast(ChatCompletionMessageParam,
                              {
-                                 "role": "tool",
-                                 "tool_call_id": call_id,
-                                 "content": tool_result
+                                "role": "tool",
+                                "tool_call_id": call_id,
+                                "content": tool_result
                              }))
                     tool_call_error = 0
                     llm_finish = False
@@ -755,10 +798,10 @@ def main(
                                 messages.append(
                                     cast(ChatCompletionMessageParam,
                                          {
-                                             "role": "user",
-                                             "content": (
-                                                 "Error: Tool (name="
-                                                 f"{tool_name}) not found!")
+                                            "role": "user",
+                                            "content": (
+                                                "Error: Tool (name="
+                                                f"{tool_name}) not found!")
                                          }))
                                 tool_call_error += 1
                                 if tool_call_error < max_tool_retries:
@@ -782,7 +825,7 @@ def main(
                                                         f'"{tool_name}",\n'
                                                         'arguments="'
                                                         f'{str(arg_json)}"'
-                                                    )
+                                                        )
                                                 }))
                                         tool_call_error += 1
                                         if tool_call_error < max_tool_retries:
@@ -814,7 +857,7 @@ def main(
                                                     'Python style call of '
                                                     'a function from list: '
                                                     f'{sandbox_tools_list}".'
-                                                )
+                                                    )
                                             }))
                                     tool_call_error += 1
                                     if tool_call_error < max_tool_retries:
@@ -835,10 +878,10 @@ def main(
                             messages.append(
                                 cast(ChatCompletionMessageParam,
                                      {
-                                         "role": "user",
-                                         "content": (
-                                             "Tool call result: "
-                                             f"{tool_result}")
+                                        "role": "user",
+                                        "content": (
+                                            "Tool call result: "
+                                            f"{tool_result}")
                                      }))
                             tool_call_error = 0
                             llm_finish = False
@@ -849,16 +892,13 @@ def main(
                                 llm_finish = True
                         continue
 
+                # try to find Python code
                 python_text = extract_python_blocks(str_)
 
-            if not python_text and reasoning:
-                python_text = extract_python_blocks(str(reasoning).strip())
-
-            if not python_text and response.choices[0].message.content:
-                # May be full model answer is Python code
-                str_ = str(response.choices[0].message.content).strip()
-                if it_is_python_code(str_):
-                    python_text.append(str_)
+            # if not find python code in content - try to find it in reasoning
+            if (not python_text) and reasoning:
+                str_ = str(reasoning).strip()
+                python_text = extract_python_blocks(str_)
 
             # try to find tools call
             if python_text:
@@ -971,10 +1011,10 @@ def main(
             messages.append(
                 cast(ChatCompletionMessageParam,
                      {
-                         "role": "user",
-                         "content": ("The solution did not exposed. "
-                                     "Call tool final_answer() with "
-                                     "solution code text as parameter!\n")
+                        "role": "user",
+                        "content": ("The solution did not exposed. "
+                                    "Call tool final_answer() with "
+                                    "solution code text as parameter!\n")
                      }))
             llm_finish = False
 
@@ -984,10 +1024,10 @@ def main(
                 messages.append(
                     cast(ChatCompletionMessageParam,
                          {
-                             "role": "user",
-                             "content": ("The solution did not pass" +
-                                         "the final test:\n" +
-                                         str(test_).strip())
+                            "role": "user",
+                            "content": ("The solution did not pass" +
+                                        "the final test:\n" +
+                                        str(test_).strip())
                          }))
                 llm_finish = False
 
@@ -1004,7 +1044,7 @@ def main(
             sandbox_input=sandbox_input.strip(),
             sandbox_output=sandbox_output.strip(),
             retries=llm_retries
-        )
+            )
         steps.append(current_step)
         # print("==== ", current_step)
 

@@ -16,11 +16,11 @@ from src.config_model import SWEBenchTaskInput, StepMetrics, SolutionOutput
 from src.sandbox_connector import SandboxClient
 from src.agent_utils import mpc_arguments_to_python, it_is_python_code
 from src.agent_utils import it_is_tool_call, mpc_result_to_txt
-from src.agent_utils import extract_python_blocks
 # from src.agent_utils import extract_function_code
 from src.agent_utils import normalize_json_arguments, check_str_is_json_dict
 from src.agent_utils import parse_ernie_tool_calls, is_empty_or_empty_json
 from src.agent_utils import sb_call_check, read_tools_properties
+from src.agent_utils import extract_python_blocks
 
 from openai.types.chat import ChatCompletionMessageParam
 
@@ -165,6 +165,16 @@ def main(
             help=("Print Provider model list."),
         )
     ] = False,
+    # 4 = gives the provider a 15-second pause after each attempt.
+    requests_per_minute: Annotated[
+        int,
+        typer.Option(
+            "--timeout",
+            min=0,
+            max=9000,
+            help="Maximum request to LLM in minute.",
+        )
+    ] = 0,
 
 ) -> None:
 
@@ -337,26 +347,31 @@ def main(
        and os.getenv("AS_LLM_DISABLE_TOOL_VALIDATION", False)):
         disable_tool_validation = True
 
+    if requests_per_minute == 0:
+        try:
+            requests_per_minute = int(os.getenv("LLM_REQUESTS_PER_MINUTE", 0))
+        except Exception:
+            pass
+
     typer.echo(f"🤖 Model name: {model_name}")
     typer.echo(f"🌐 Provider URL: {provider_url}")
     typer.echo(f" Print debug: {print_debug}")
     typer.echo("-"*20)
 
+    provider = ProviderConfig(
+        name=os.getenv("LLM_PROVIDER_NAME", f"Provider({provider_url})"),
+        base_url=provider_url,
+        model=model_name,
+        api_keys=api_keys,
+        requests_per_minute=requests_per_minute,
+    )
+
+    # connect to LLM Provide
     try:
-        rpm = os.getenv("LLM_REQUESTS_PER_MINUTE")
-        if rpm is None and provider_api_key:
-            rpm = dotenv_values().get("LLM_REQUESTS_PER_MINUTE")
-        provider = ProviderConfig(
-            name=os.getenv("LLM_PROVIDER_NAME", f"Provider({provider_url})"),
-            base_url=provider_url,
-            model=model_name,
-            api_keys=api_keys,
-            requests_per_minute=int(rpm) if rpm else None,
-        )
         llm = LLMConnector(provider)
     except Exception as ex:
         typer.secho(
-            f"Error: Can't configure provider {provider_url}.\n{ex}",
+            f"Error: Can`t connect to LLM Provider ({provider})'!\n{ex}",
             fg=typer.colors.RED, err=True)
         typer.Exit(code=1)
         return
@@ -640,6 +655,51 @@ def main(
         },
     ]
 
+    # messages: list[ChatCompletionMessageParam] = [
+    # messages = [
+    #     {
+    #         "role": "system",
+    #         "content": "You are a Python coding agent.\n"
+    #         "You solve SWE-bench task "
+    #         "on Python project repositories"
+    #         " inside Docker container.\n"
+    #         "Your must fix the reported issue "
+    #         "and return a valid git patch.\n"
+    #         "There no access to network inside the "
+    #         "Docker - do not try install or download.\n"
+    #         "You have access to the project via tools.\n"
+    #         "You response only with Python style code to run tools\n"
+    #         "Example of tool call block: \n"
+    #         '```python\nprint(search_code(pattern="validate",'
+    #         ' file_pattern="*.py"))\n```\n'
+    #         "NO explanation and NO thinkin.\n"
+    #         "This code execute in Sandbox."
+    #         "\n" + sandbox_manual + "\n"
+    #         "# Mandatory workflow:\n"
+    #         "There must be at list 3 steps:\n"
+    #         "1) search code, read files\n"
+    #         "2) change and then run tests ```run_tests()```\n"
+    #         "3) if test success: call ```final_answer(get_patch())``` \n"
+    #         "  else: go to step 1) or 2)\n"
+    #         "- You must never put call for different "
+    #         "steps in one response!\n"
+    #         "- There are a lot of files. "
+    #         "Try to narrow down your search as much as possible.\n"
+    #         "Prefer search using search_code"
+    #         " or search_function_or_class_definition_in_code.\n"
+    #         '- for file search use: '
+    #         '```list_files(pattern="my_file_name.py")```'
+    #         "\n",
+    #     },
+    #     {
+    #         "role": "user",
+    #         "content": (
+    #             "The task (problem to solve): "
+    #             f"{the_task.problem_statement}\n"
+    #             f"{hints}")
+    #     },
+    # ]
+
     system_prompt = str(messages)
 
     if print_debug:
@@ -747,6 +807,8 @@ def main(
                             or
                             ("Failed to parse tool call "
                              "arguments as JSON") in last_llm_error
+                            or
+                            ("Parsing failed" in last_llm_error)
                             or
                             ("tool call validation "
                              "failed") in last_llm_error))):
@@ -975,7 +1037,7 @@ def main(
                             continue
                     else:
                         if not is_empty_or_empty_json(
-                                tool_call.function.arguments):
+                             tool_call.function.arguments):
                             arg_str = mpc_arguments_to_python(
                                 tool_call.function.arguments,
                                 tools_properties_dict.get(tool_name, {}))
@@ -1220,16 +1282,13 @@ def main(
                                 print(" - result:", tool_result)
                         continue
 
+                # try to find Python code
                 python_text = extract_python_blocks(str_)
 
-            if not python_text and reasoning:
-                python_text = extract_python_blocks(str(reasoning).strip())
-
-            if not python_text and response.choices[0].message.content:
-                # May be full model answer is Python code
-                str_ = str(response.choices[0].message.content).strip()
-                if it_is_python_code(str_):
-                    python_text.append(str_)
+            # if not find python code in content - try to find it in reasoning
+            if (not python_text) and reasoning:
+                str_ = str(reasoning).strip()
+                python_text = extract_python_blocks(str_)
 
             # try to find tools call
             if python_text:
@@ -1405,7 +1464,7 @@ def main(
                     "containing a call of available in Sandbox functions!"
                     "\nExample:\n"
                     '```python\nrun_tests()\n``` \n'
-                )
+                    )
             elif tool_call_error == 2:
                 sandbox_output = (
                     "No solution was provided, "
@@ -1424,8 +1483,8 @@ def main(
                 messages.append(
                     cast(ChatCompletionMessageParam,
                          {
-                             "role": "user",
-                             "content": sandbox_output
+                            "role": "user",
+                            "content": sandbox_output
                          }))
                 llm_finish = False
 
@@ -1434,8 +1493,8 @@ def main(
             messages.append(
                 cast(ChatCompletionMessageParam,
                      {
-                         "role": "user",
-                         "content": error_sb
+                        "role": "user",
+                        "content": error_sb
                      }))
             if error_sb[:6] == "Error:":
                 llm_finish = True

@@ -1,10 +1,10 @@
-from collections.abc import Iterator
-from contextlib import contextmanager
-from time import monotonic, sleep
-
 from openai import APIConnectionError, APIStatusError, APITimeoutError, OpenAI
 from openai.types.chat import ChatCompletionMessageParam
 from openai.types import Model
+
+from collections.abc import Iterator
+from contextlib import contextmanager
+from time import monotonic, sleep
 
 from threading import Lock
 # from dataclasses import dataclass
@@ -23,7 +23,7 @@ class ProviderConfig(BaseModel):
     base_url: str = Field(min_length=3)
     model: str = Field(min_length=1)
     api_keys: tuple[str, ...] = Field(repr=False)
-    requests_per_minute: int | None = Field(default=None, gt=0)
+    requests_per_minute: int = Field(default=0, ge=0)
 
     @field_validator("api_keys", mode="before")
     @classmethod
@@ -61,15 +61,31 @@ class LLMConnector:
 
         self._index: int = 0
         self._lock = Lock()
-        self._request_lock = Lock()
-        self._request_interval = (
-            60 / config.requests_per_minute if config.requests_per_minute
-            else 0
-        )
-        self._next_request_at = 0.0
         self.retries: int = 0
         # Temperature - value between 0.0 and 2.0
         self.temperature = temperature
+        self._request_lock = Lock()
+        self._next_request_at = 0.0
+        self._request_interval = 0
+        if config.requests_per_minute > 0:
+            self._request_interval = int(60 / config.requests_per_minute) + 1
+
+    @contextmanager
+    def _request_slot(self) -> Iterator[None]:
+        if not self._request_interval:
+            yield
+            return
+
+        with self._request_lock:
+            delay = self._next_request_at - monotonic()
+            if delay > 0:
+                print(f"Waiting {delay:.1f}s for provider request pacing.",
+                      flush=True)
+                sleep(delay)
+            try:
+                yield
+            finally:
+                self._next_request_at = monotonic() + self._request_interval
 
     @staticmethod
     def _should_retry(exc: Exception) -> bool:
@@ -89,23 +105,6 @@ class LLMConnector:
             index = self._index
             self._index = (self._index + 1) % len(self._clients)
             return index
-
-    @contextmanager
-    def _request_slot(self) -> Iterator[None]:
-        if not self._request_interval:
-            yield
-            return
-
-        with self._request_lock:
-            delay = self._next_request_at - monotonic()
-            if delay > 0:
-                print(f"Waiting {delay:.1f}s for provider request pacing.",
-                      flush=True)
-                sleep(delay)
-            try:
-                yield
-            finally:
-                self._next_request_at = monotonic() + self._request_interval
 
     def model_list(self) -> list[Model]:
         for client in self._clients:
