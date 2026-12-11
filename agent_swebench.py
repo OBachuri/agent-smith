@@ -20,7 +20,7 @@ from src.agent_utils import extract_python_blocks
 # from src.agent_utils import extract_function_code
 from src.agent_utils import normalize_json_arguments, check_str_is_json_dict
 from src.agent_utils import parse_ernie_tool_calls, is_empty_or_empty_json
-from src.agent_utils import sb_call_check
+from src.agent_utils import sb_call_check, read_tools_properties
 
 from openai.types.chat import ChatCompletionMessageParam
 
@@ -248,6 +248,8 @@ def main(
     typer.echo(f"📂 Task file: {task_file}")
     typer.echo(f"📥 Output file: {output}")
 
+    load_dotenv()
+
     if not provider_api_key:
         if provider_api_keys_file is not None:
             typer.echo(f"Reading API keys from file: {provider_api_keys_file}")
@@ -306,7 +308,7 @@ def main(
     if not provider_url:
         provider_url = os.getenv("LLM_PROVIDER_URL", "")
         if not provider_url:
-            load_dotenv()
+            # load_dotenv()
             provider_url = os.getenv("LLM_PROVIDER_URL", "")
     if not provider_url:
         typer.secho("Error: Missing LLM_PROVIDER_URL!",
@@ -321,6 +323,19 @@ def main(
             load_dotenv()
             model_name = os.getenv("LLM_MODEL",
                                    os.getenv("LLM_MODEL_NAME", ""))
+
+    if (not is_reasoning and os.getenv("AS_LLM_REASONING", False)):
+        is_reasoning = True
+
+    if (not print_debug and os.getenv("AS_PRINT_DEBUG", False)):
+        print_debug = True
+
+    if (not tool_sandbox and os.getenv("AS_LLM_TOOL_SANDBOX", False)):
+        tool_sandbox = True
+
+    if (not disable_tool_validation
+       and os.getenv("AS_LLM_DISABLE_TOOL_VALIDATION", False)):
+        disable_tool_validation = True
 
     typer.echo(f"🤖 Model name: {model_name}")
     typer.echo(f"🌐 Provider URL: {provider_url}")
@@ -452,6 +467,16 @@ def main(
 
     if print_debug:
         print("-"*10, " Sandbox tools:\n", sandbox_tools_list, "\n")
+
+    try:
+        json_ = sandbox.run_tool("show_raw_tools()").sandbox_output
+        tools_properties_dict = read_tools_properties(str(json_))
+    except Exception as ex:
+        json_ = ""
+        typer.secho(
+            f"Error: Can`t get show_raw_tools() in sandbox'!\n{ex}",
+            fg=typer.colors.RED, err=True)
+        tools_properties_dict = {}
 
     # Start Docker !!!!!!!
     if "start_task_not_a_tool_for_manual" not in sandbox_tools_list:
@@ -718,6 +743,8 @@ def main(
                        and (("Tool choice is none, "
                              "but model called a tool") in last_llm_error
                             or
+                            ("tool_use_failed") in last_llm_error
+                            or
                             ("Failed to parse tool call "
                              "arguments as JSON") in last_llm_error
                             or
@@ -950,7 +977,8 @@ def main(
                         if not is_empty_or_empty_json(
                                 tool_call.function.arguments):
                             arg_str = mpc_arguments_to_python(
-                                tool_call.function.arguments)
+                                tool_call.function.arguments,
+                                tools_properties_dict.get(tool_name, {}))
                             if not arg_str:
                                 err_mes = (
                                     "Error: parsing tool "
@@ -974,6 +1002,10 @@ def main(
                             arg_str = ""
                     if tool_name != 'execute_sandbox':
                         sb_call = f"print({tool_name}({arg_str}))"
+                    if (tool_name == 'final_answer'
+                       and '"get_patch()"' in arg_str):
+                        sb_call = "final_answer(get_patch()))"
+
                     if print_debug:
                         print("Tool call:")
                         print(" - call_id:", call_id)
@@ -1082,7 +1114,10 @@ def main(
                             if tool_name != 'execute_sandbox':
                                 arg_str = ""
                                 if arg_json:
-                                    arg_str = mpc_arguments_to_python(arg_json)
+                                    arg_str = mpc_arguments_to_python(
+                                        arg_json,
+                                        tools_properties_dict.get(
+                                            tool_name, {}))
                                     if not arg_str:
                                         messages.append(
                                             cast(
