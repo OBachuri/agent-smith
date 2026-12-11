@@ -239,8 +239,10 @@ def mpc_arguments_to_python(arg_json: Any,
                 str(d_key), d, tools_properties_dict)
             if d is None:
                 arg_str += d_key + "=None"
-            else:
+            elif isinstance(d, str):
                 arg_str += d_key + "=" + json.dumps(d)
+            else:
+                arg_str += d_key + "=" + str(d)
 
     return arg_str
 
@@ -262,16 +264,51 @@ def it_is_python_code(txt: str) -> bool:
         return False
 
 
-def extract_python_blocks(text: str) -> list[str]:
+def extract_python_blocks(str_: str) -> list[str]:
     """Prefer Python-labeled fences and skip incomplete blocks."""
-    blocks = re.findall(r"```python(.*?)```", text, re.DOTALL)
-    if blocks:
-        return blocks
-    return [block for block in re.findall(r"```(.*?)```", text, re.DOTALL)
-            if it_is_python_code(block)]
+
+    # blocks = re.findall(r"```python(.*?)```", text, re.DOTALL)
+    # if blocks:
+    #     return blocks
+    # return [block for block in re.findall(r"```(.*?)```", text, re.DOTALL)
+    #         if it_is_python_code(block)]
+
+    if not str_:
+        return []
+    python_text: list[str] = []
+    start = 0
+    while (start >= 0):
+        start = str_.find("```python", start)
+        if start >= 0:
+            end = str_.find("```", start + 9)
+            if end > start:
+                python_text.append(str_[start+9:end])
+                start = end + 3
+            else:
+                code_txt = str_[start+9:]
+                if it_is_python_code(code_txt):
+                    python_text.append(code_txt)
+                start = -1
+    if not python_text:
+        start = 0
+        while (start >= 0):
+            start = str_.find("```", start)
+            if start >= 0:
+                end = str_.find("```", start + 3)
+                if end < start:
+                    end = len(str_)
+                code_txt = str_[start+3:end]
+                if it_is_python_code(code_txt):
+                    python_text.append(code_txt)
+                start = end + 3
+
+    if not python_text and it_is_python_code(str_):
+        python_text.append(str_)
+    return python_text
 
 
 def it_is_tool_call(code_txt: str, func_lst: list[str]) -> list[str]:
+
     """ Check if in text Python code with tool call"""
 
     # First try to find with text search
