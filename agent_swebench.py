@@ -169,7 +169,7 @@ def main(
     requests_per_minute: Annotated[
         int,
         typer.Option(
-            "--timeout",
+            "--rpm",
             min=0,
             max=9000,
             help="Maximum request to LLM in minute.",
@@ -784,6 +784,7 @@ def main(
             last_llm_error = ""
             if error_txt and tool_call_error == 0:
                 error_txt = ""
+            delay_API_s += int(llm.last_delay)
 
         except Exception as ex:
             typer.secho(
@@ -1066,7 +1067,7 @@ def main(
                         sb_call = f"print({tool_name}({arg_str}))"
                     if (tool_name == 'final_answer'
                        and '"get_patch()"' in arg_str):
-                        sb_call = "final_answer(get_patch()))"
+                        sb_call = "final_answer(get_patch())"
 
                     if print_debug:
                         print("Tool call:")

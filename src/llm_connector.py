@@ -11,6 +11,7 @@ from threading import Lock
 # from collections.abc import Sequence
 from pydantic import BaseModel, Field, field_validator
 from typing import Any
+from tqdm import tqdm
 
 
 class LLMError(RuntimeError):
@@ -64,6 +65,7 @@ class LLMConnector:
         self.retries: int = 0
         # Temperature - value between 0.0 and 2.0
         self.temperature = temperature
+        self.last_delay: float = 0
         self._request_lock = Lock()
         self._next_request_at = 0.0
         self._request_interval = 0
@@ -81,7 +83,14 @@ class LLMConnector:
             if delay > 0:
                 print(f"Waiting {delay:.1f}s for provider request pacing.",
                       flush=True)
-                sleep(delay)
+                if delay > 5:
+                    dl_ = int(delay) + 1
+                    self.last_delay += dl_
+                    for i in tqdm(range(int(dl_))):
+                        sleep(1)
+                else:
+                    self.last_delay += delay
+                    sleep(delay)
             try:
                 yield
             finally:
@@ -125,6 +134,7 @@ class LLMConnector:
         start = self._next_start_index()
         last_error: Exception | None = None
         self.retries = 0
+        self.last_delay = 0
         kwargs.setdefault('temperature', self.temperature)
         kwargs.setdefault('timeout', 122)
 
@@ -163,6 +173,7 @@ class LLMConnector:
         start = self._next_start_index()
         last_error: Exception | None = None
         self.retries = 0
+        self.last_delay = 0
         kwargs.setdefault('temperature', self.temperature)
         kwargs.setdefault('timeout', 122)
 
