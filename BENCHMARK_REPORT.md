@@ -22,10 +22,10 @@
 |	[GPT-OSS-120b](https://developers.openai.com/api/docs/models/gpt-oss-120b)	|	openai/gpt-oss-120b	|	groq.com	|
 |	[GPT-OSS-20b](https://developers.openai.com/api/docs/models/gpt-oss-20b)	|	openai/gpt-oss-20b	|	groq.com	|
 |	[Codestral-2508](https://docs.mistral.ai/models/codestral-25-08)	|	codestral-2508	|	mistral.ai	|
-|	[Gemini 3.5 Flash-Lite](https://aistudio.google.com/docs/models/gemini-3.5-flash-lite)	|	gemini-3.5-flash-lite	|	googleapis.com	|
+|	[Gemini 3.5 Flash-Lite](https://aistudio.google.com/docs/models/gemini-3.5-flash-lite)	|	gemini-3.5-flash-lite	|	[Google AI Studio](https://googleapis.com)	|
+|	[Gemini 3.6 Flash](https://aistudio.google.com/docs/pricing#gemini-3.6-flash) | gemini-3.6-flash | [Google AI Studio](https://googleapis.com) |
+|	[NVIDIA: Nemotron 3.5 Lightning (free)](https://openrouter.ai/nvidia/nemotron-3.5-lightning:free)	|	nvidia/nemotron-3.5-lightning:free	|	[Open router](https://openrouter.ai/)	|
 |	[Qwen3.8-27B-MLX](https://huggingface.co/Qwen/Qwen3.8-27B)	|	qwen3.8:27b-mlx	|	Ollama on Mac M4 24Gb RAM	|
-| [Gemini 3.6 Flash](https://aistudio.google.com/docs/pricing#gemini-3.6-flash) | gemini-3.6-flash | Google AI Studio free tier |
-
 
 
 
@@ -66,6 +66,11 @@
 |	django__django-11066	|	gemini-3.5-flash-lite	|	Pass	|	Yes	|	26049	|	25849	|	200	|	105s	|	7	|
 |	django__django-13512	|	gemini-3.5-flash-lite	|	Pass	|	Yes	|	195416	|	194629	|	787	|	311s	|	20	|
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+|	pydata__xarray-4629	|	gemini-3.6-flash	|	Pass	|	Yes	|	25135	|	23557	|	1578	|	42s	|	3	|
+|	sympy__sympy-14711 | gemini-3.6-flash | Provider unavailable (HTTP 503) | No | 18371 | 18195 | 176 | 104s | 6 |
+|	sympy__sympy-13480 | gemini-3.6-flash | Pass | Yes | 47835 | 47204 | 631 | 227s | 11 |
+|	sympy__sympy-18189 | gemini-3.6-flash | Over budget (10,000 output-token limit) | Yes | 20142 | 2108 | 18034 | 129s | 1 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
 |	pydata__xarray-4629	|	qwen3.8:27b-mlx	|	Pass	|	Yes	|	13119	|	12991	|	136	|	128s	|	6	|
 |	sympy__sympy-14711	|	qwen3.8:27b-mlx	|	Pass	|	Yes	|	65167	|	63731	|	1436	|	192s	|	18	|
 |	sympy__sympy-13480	|	qwen3.8:27b-mlx	|	Pass	|	Yes	|	6537	|	6423	|	114	|	65s	|	4	|
@@ -73,19 +78,45 @@
 |	sympy__sympy-20428	|	qwen3.8:27b-mlx	|	Fail: >300k input tokens	|	No	|	317914	|	315571	|	2343	|	6243s	|	28	|
 |	django__django-11066	|	qwen3.8:27b-mlx	|	Pass	|	Yes	|	26305	|	25739	|	464	|	566s	|	7	|
 |	django__django-13512	|	qwen3.8:27b-mlx	|	Fail: Duration > 900s	|	Yes	|	120358	|	120358	|	2017	|	2270s	|	21	|
-| sympy__sympy-13480 | gemini-3.6-flash | Pass | Yes | 47835 | 47204 | 631 | 227s | 11 |
-| sympy__sympy-18189 | gemini-3.6-flash | Over budget (10,000 output-token limit) | Yes | 20142 | 2108 | 18034 | 129s | 1 |
-| sympy__sympy-14711 | gemini-3.6-flash | Provider unavailable (HTTP 503) | No | 18371 | 18195 | 176 | 104s | 6 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+|	pydata__xarray-4629	|	nvidia/nemotron-3.5-lightning:free	|		|		|		|		|		|	s	|		|
+|	sympy__sympy-14711 | nvidia/nemotron-3.5-lightning:free | Fail: >30 steps  | No | 139756 | 137414 | 2342 | 53s | 30 |
 
 
 ### Provider reliability
 
+| Provider	|	Average response time per request	|	Overall availability, limitations	|
+| --- | --- | --- |
+| [Open router](https://openrouter.ai/)	|	| 50 free requests per day. There are no interesting free models in December 2026. |
+| groq.com	|	| Free acoount - 8000 input tokens in minute. |
+| [Google AI Studio](https://googleapis.com)	|	| For free tokens maximum for 30 requests per day, limit on request per minute, work only in weekend and from 1:00 to 8:00 (with limitation to 15:00) in workday  |
+| mistral.ai	|		|  |
+
+
 Gemini 3.6 Flash was run on Agent Smith commit `9699aa9` at four requests per minute, with a 30-step cap, 300,000 input tokens, 10,000 output tokens, and a 900-second timeout. The three runs made 19 model requests. Google returned two HTTP 503 capacity errors and zero HTTP 429 responses. Elapsed times include request pacing. Fresh Docker runs verified both submitted patches, with 45 tests passing on `sympy__sympy-13480` and 43 passing on `sympy__sympy-18189`. The latter exceeded the output-token limit and counts as over budget.
+
 
 
 ### Intermediary metrics
 
 |	Model / Task	|	First read file	|	First edit	file |	First run tests	|	final_answer step | Tests-pass -> final_answer gap |
+| --- | --- | --- | --- | --- | --- |
+|	[GPT-OSS-120b](https://developers.openai.com/api/docs/models/gpt-oss-120b)	|		|		|		|		|		|
+|	[GPT-OSS-20b](https://developers.openai.com/api/docs/models/gpt-oss-20b)	|		|		|		|		|		|
+|	[Codestral-2508](https://docs.mistral.ai/models/codestral-25-08)	|		|		|		|		|		|
+|	[Gemini 3.5 Flash-Lite](https://aistudio.google.com/docs/models/gemini-3.5-flash-lite)	|		|		|		|		|		|
+|	[Gemini 3.6 Flash](https://aistudio.google.com/docs/pricing#gemini-3.6-flash) |		|		|		|		|		|
+|	[NVIDIA: Nemotron 3.5 Lightning (free)](https://openrouter.ai/nvidia/nemotron-3.5-lightning:free)	|		|		|		|		|		|
+|	[Qwen3.8-27B-MLX](https://huggingface.co/Qwen/Qwen3.8-27B)	|		|		|		|		|		|
+
+
+## Ablation study
+
+|	before:	|
+|	django__django-13512	|	openai/gpt-oss-120b	|	Fail: >30 steps	|	No	|	302492	|	298923	|	3569	|	36s	|	40	|
+|	after:	|
+|	django__django-13512	|	openai/gpt-oss-120b	|	Pass	|	Yes	|	135149	|	133741	|	1408	|	25s	|	20	|
+
 
 ## Paid development diagnostic
 
