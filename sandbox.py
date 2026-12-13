@@ -76,7 +76,8 @@ def schema_to_signature(tool: Tool, python_name: Optional[str] = None) -> str:
             default = prop.get("default", ...)
             if default is None and "None" not in annotation:
                 default = ...
-            params.append(f"{name}: {annotation} = {default!r}")
+            default_text = "..." if default is ... else repr(default)
+            params.append(f"{name}: {annotation} = {default_text}")
 
     name = python_name or tool.name
     result = f"- {name}({', '.join(params)})"
