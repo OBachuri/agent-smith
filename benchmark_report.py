@@ -82,7 +82,8 @@ def provider_from_url(url: str) -> str:
 
 
 def has_function_call(text: str, function_name: str) -> bool:
-    """Recognize Python-style calls such as read_file(path=...) or final_answer(...)."""
+    """Recognize Python-style calls such as
+       read_file(path=...) or final_answer(...)."""
     return bool(re.search(
         rf"(?<![\w.]){re.escape(function_name)}\s*\(",
         text or ""
