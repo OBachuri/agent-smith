@@ -68,9 +68,9 @@ class LLMConnector:
         self.last_delay: float = 0
         self._request_lock = Lock()
         self._next_request_at = 0.0
-        self._request_interval = 0
+        self._request_interval = 0.0
         if config.requests_per_minute > 0:
-            self._request_interval = int(60 / config.requests_per_minute) + 1
+            self._request_interval = 60 / config.requests_per_minute
 
     @contextmanager
     def _request_slot(self) -> Iterator[None]:
@@ -83,13 +83,12 @@ class LLMConnector:
             if delay > 0:
                 print(f"Waiting {delay:.1f}s for provider request pacing.",
                       flush=True)
+                self.last_delay += delay
                 if delay > 5:
-                    dl_ = int(delay) + 1
-                    self.last_delay += dl_
-                    for i in tqdm(range(int(dl_))):
+                    for _ in tqdm(range(int(delay))):
                         sleep(1)
-                else:
-                    self.last_delay += delay
+                    delay -= int(delay)
+                if delay > 0:
                     sleep(delay)
             try:
                 yield
