@@ -1,0 +1,27 @@
+﻿provider,runs,avg_response_time_per_request_sec,avg_retries_needed,runs_with_error_field,observed_availability_limitations
+DeepSeek,1,2.29776,0.0,0,0/1 runs have a non-empty error field
+Google Gemini,11,13.193710206460207,0.02771420498693226,4,"4/11 runs have a non-empty error field: Error - The solution was not provided!
+Maximum number of input tokens reached!
+ Delay because of provider free API restriction: 90s | Error - The solution was not provided!
+Maximum number of input tokens reached!
+Delay because of provider free API restriction: 37s | Error: Can`t get llm response'!
+All 1 API keys failed for provider OpenRouter Error code: 429 - [{'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 20, model: gemini-3.6-flash, description: Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\nPlease retry in 18h15m24.004080971s.', 'status': 'RESOURCE_EXHAUSTED', 'details': [{'@type': 'type.googleapis.com/google.rpc.Help', 'links': [{'description': 'Learn more about Gemini API quotas', 'url': 'https://aistudio.google.com/docs/rate-limits'}]}, {'@type': 'type.googleapis.com/google.rpc.QuotaFailure', 'violations': [{'description': 'Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.', 'quotaMetric': 'generativelanguage.googleapis.com/generate_content_free_tier_requests', 'quotaId': 'GenerateRequestsPerDayPerProjectPerModel-FreeTier', 'quotaDimensions': {'location': 'global', 'model': 'gemini-3.6-flash'}, 'quotaValue': '20'}]}, {'@type': 'type.googleapis.com/google.rpc.RetryInfo', 'retryDelay': '65724s'}]}}] Error: Can`t get llm response'!
+All 1 API keys failed for provider OpenRouter Error code: 429 - [{'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 20, model: gemini-3.6-flash, description: Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\nPlease retry in 18h14m23.859379117s.', 'status': 'RESOURCE_EXHAUSTED', 'details': [{'@type': 'type.googleapis.com/google.rpc.Help', 'links': [{'description': 'Learn more about Gemini API quotas', 'url': 'https://aistudio.google.com/docs/rate-limits'}]}, {'@type': 'type.googleapis.com/google.rpc.QuotaFailure', 'violations': [{'description': 'Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.', 'quotaMetric': 'generativelanguage.googleapis.com/generate_content_free_tier_requests', 'quotaId': 'GenerateRequestsPerDayPerProjectPerModel-FreeTier', 'quotaDimensions': {'model': 'gemini-3.6-flash', 'location': 'global'}, 'quotaValue': '20'}]}, {'@type': 'type.googleapis.com/google.rpc.RetryInfo', 'retryDelay': '65663s'}]}}] Error - The solution was not provided!
+"
+Groq,14,0.49938472569801173,0.5382914921454475,3,"3/14 runs have a non-empty error field: Error - The solution was not provided!
+Maximum number of input tokens reached!
+ | Error: A third identical sanbox call in a row.Error - The solution was not provided!
+"
+Mistral,7,0.7525634353741496,0.0,2,"2/7 runs have a non-empty error field: Error - The solution was not provided!
+Maximum number of iterations reached!
+ | Error - Can not check the solution!
+"
+OpenRouter,3,1.3607333333333334,0.0,1,"1/3 runs have a non-empty error field: Error - The solution was not provided!
+Maximum number of iterations reached!
+"
+telegreen.lv,7,66.45390702947846,0.0,2,"2/7 runs have a non-empty error field: Time is up!  (Duration: 2270s > Max time: 900s)
+ | Error - The solution was not provided!
+Maximum number of input tokens reached!
+Time is up! (Duration: 6243s > Max time: 900s)
+"
+unknown,43,,,0,0/43 runs have a non-empty error field

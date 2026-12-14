@@ -3,7 +3,9 @@
 import sys
 import time
 import os
+import re
 import json
+import math
 from dotenv import load_dotenv, dotenv_values
 from pathlib import Path
 from typing import Annotated, cast, Any
@@ -166,7 +168,7 @@ def main(
     requests_per_minute: Annotated[
         int,
         typer.Option(
-            "--timeout",
+            "--rpm",
             min=0,
             max=9000,
             help="Maximum request to LLM in minute.",
@@ -207,6 +209,22 @@ def main(
                 )
         print("!!!!! Final test error:", txt_)
         return txt_
+
+    def add_step(steps: list[StepMetrics]) -> None:
+        llm_duration = int((llm_finish_time - llm_start_time) * 1000)
+        current_step = StepMetrics(
+            step=llm_step_number,
+            input_tokens=llm_input_tokens,
+            output_tokens=llm_output_tokens,
+            request_time_ms=llm_duration,
+            api_url=provider_url,
+            model_name=llm_model_name,
+            llm_output=llm_response_raw_text,
+            sandbox_input=sandbox_input.strip(),
+            sandbox_output=sandbox_output.strip(),
+            retries=llm_retries
+        )
+        steps.append(current_step)
 
     typer.echo("-"*20)
     typer.echo("Agent Smith CLI (MBPP)")
@@ -453,16 +471,11 @@ def main(
         {
             "role": "system",
             "content": "You are a Python coding agent.\n"
-            "Use tools 'run_tests()' to test candidate code.\n"
-            "Then return solutions using 'final_answer()'\n"
+            "Use tools 'run_tests' to test candidate code.\n"
+            "Then return solutions code using 'final_answer'\n"
             "NO explanation and NO thinkin.\n"
             "You must responce ONLY Python block "
             "with tool call that will be executed in Sandbox.\n"
-            "Example:\n"
-            "```python\n"
-            'run_tests(code="""def f_ge_10(a):\n    return bool(a>=10)""", '
-            'test_list=["assert f_ge_10(11)==True",'
-            '"assert f_ge_10(9)==False"])\n'
             "```\n"+sandbox_manual+"\n"
             "Sandbox for call tools, not to try you code withot tools\n"
             "There must be at list 2 steps:\n"
@@ -471,7 +484,17 @@ def main(
             "You must never put call for different "
             "steps in one response!\n"
             "Always call final_answer(solution) after passing test.\n"
-            "\n",
+            "Example:\n"
+            "- Step 1:"
+            "```python\n"
+            'run_tests(code="""def f_ge_10(a):\n    return bool(a>=10)""", '
+            'test_list=["assert f_ge_10(11)==True",'
+            '"assert f_ge_10(9)==False"])\n'
+            "```\n"
+            "- Step 2:"
+            "```python\n"
+            'final_answer("""def f_ge_10(a):\n    return bool(a>=10)""")\n'
+            "```\n",
         },
         {
             "role": "user",
@@ -510,7 +533,7 @@ def main(
             and total_output_tokens < max_out_tokens
             and (int(time.perf_counter() - start_time) < max_time_s)
             and sandbox.health_check()
-    ):
+            ):
         llm_step_number += 1
         llm_finish = True
         llm_input_tokens = 0
@@ -520,6 +543,8 @@ def main(
         sandbox_input = ""
         sandbox_output = ""
         llm_retries = 0
+        last_llm_error = ""
+        delay_API_s = 0
 
         # print("="*10, f" Prompt (step {llm_step}):")
         typer.secho(f"==========  Prompt (step {llm_step_number}):",
@@ -549,6 +574,8 @@ def main(
                     tools=tools_list,
                 )
             llm_response_raw_text = ""
+            last_llm_error = ""
+            delay_API_s += int(llm.last_delay)
             response = response_raw.parse()
             # add current answer to list
             assistant_message = response.choices[0].message
@@ -561,6 +588,112 @@ def main(
             # typer.Exit(code=1)
             # return
             error_txt += f"Error: Can`t get llm response'!\n {str(ex)}"
+            if not last_llm_error:
+                last_llm_error = str(ex)
+                if (("Error code: 500" in last_llm_error
+                   and "XML syntax error" in last_llm_error
+                   and "[METAL]" not in last_llm_error)
+                   or ("Error code: 400" in last_llm_error
+                       and (("Tool choice is none, "
+                             "but model called a tool") in last_llm_error
+                            or
+                            ("tool_use_failed") in last_llm_error
+                            or
+                            ("Failed to parse tool call "
+                             "arguments as JSON") in last_llm_error
+                            or
+                            ("Parsing failed" in last_llm_error)
+                            or
+                            ("tool call validation "
+                             "failed") in last_llm_error))):
+                    sandbox_output = (
+                        "I got this error:\n"
+                        f"{ex}"
+                        "It looks like you tried to call tools in wrong way.\n"
+                        "NATIVE TOOL CALLING IS STRICTLY FORBIDDEN!\n"
+                        "You must NEVER generate:\n"
+                        "- XML function calls\n"
+                        "- XML tool_call tags\n"
+                        "- <function=...> structures\n"
+                        "- Native OpenAI tool calls\n"
+                        "- JSON tool-call objects\n\n"
+                        "I am expecting only ONE Python "
+                        "block per responds with "
+                        "call of one function available within the Sandbox.\n"
+                        "Example:\n"
+                        "```python\n"
+                        'run_tests(code="""def f_ge_10(a):\n'
+                        '    return bool(a>=10)""", '
+                        'test_list=["assert f_ge_10(11)==True",'
+                        '"assert f_ge_10(9)==False"])\n'
+                        "```\n")
+                    messages.append(
+                        cast(
+                            ChatCompletionMessageParam,
+                            {
+                                "role": "user",
+                                "content": sandbox_output}))
+                    if print_debug:
+                        print("Message to LLM:", sandbox_output)
+                    llm_finish = False
+                    llm_finish_time = time.perf_counter()
+                    llm_response_raw_text = (
+                        f"Error: Can`t get llm response'!\n{str(ex)}")
+                    add_step(steps)
+                    llm_retries = 0
+                elif ("Error code: 429" in last_llm_error
+                      and ("Please try again in" in last_llm_error
+                           or "Please retry in" in last_llm_error
+                           )):
+                    # Limit on tokens per minute (TPM)
+                    # match_ = re.search(
+                    # r"Please try again in (\d+(?:\.\d+)?)s", last_llm_error)
+                    if "Please retry in" in last_llm_error:
+                        match_ = re.search(
+                            "Please retry in"
+                            r" (?:(\d+)m)?(?:(\d+(?:\.\d+)?)s)?",
+                            last_llm_error)
+                    else:
+                        match_ = re.search(
+                            "Please try again in"
+                            r" (?:(\d+)m)?(?:(\d+(?:\.\d+)?)s)?",
+                            last_llm_error)
+                    delay_ = 60  # Fallback default in seconds
+                    if match_ and (match_.group(1) or match_.group(2)):
+                        try:
+                            minutes_ = int(
+                                match_.group(1)) if match_.group(1) else 0
+                            seconds_ = float(
+                                match_.group(2)) if match_.group(2) else 0.0
+                            delay_ = min(
+                                math.ceil(minutes_ * 60 + seconds_) + 1, 120)
+                        except Exception:
+                            pass
+                    print("Exceeding the TPM (tokens per minute) limit "
+                          f"for all LLM API keys (wait {delay_}s.)")
+                    llm_retries += 1
+                    llm_finish = False
+                    delay_API_s += delay_
+                    with typer.progressbar(range(delay_),
+                                           label="Rate limit hit. Waiting"
+                                           ) as progress:
+                        for _ in progress:
+                            time.sleep(1)
+                    # time.sleep(delay_)
+                    llm_step_number -= 1
+                elif ("Error code: 503" in last_llm_error
+                      and "Please try again" in last_llm_error):
+                    delay_ = 11
+                    llm_retries += 1
+                    llm_finish = False
+                    delay_API_s += delay_
+                    with typer.progressbar(range(delay_),
+                                           label="Waiting"
+                                           ) as progress:
+                        for _ in progress:
+                            time.sleep(1)
+                    # time.sleep(delay_)
+                    llm_step_number -= 1
             continue
 
         if response.choices[0].message.tool_calls:
@@ -655,10 +788,10 @@ def main(
                         messages.append(
                             cast(ChatCompletionMessageParam,
                                  {
-                                     "role": "tool",
-                                     "tool_call_id": call_id,
-                                     "content": ("Error: Tool (name="
-                                                 f"{tool_name}) not found!")
+                                    "role": "tool",
+                                    "tool_call_id": call_id,
+                                    "content": ("Error: Tool (name="
+                                                f"{tool_name}) not found!")
                                  }))
                         tool_call_error += 1
                         if tool_call_error < max_tool_retries:
@@ -688,7 +821,7 @@ def main(
                                             'as arguments "code" must be '
                                             'Python style call of function'
                                             f'from list: {sandbox_tools_list}"'
-                                        )
+                                            )
                                     }))
                             tool_call_error += 1
                             if tool_call_error < max_tool_retries:
@@ -711,7 +844,7 @@ def main(
                                             f'tool_name="{tool_name}",\n'
                                             'arguments="'
                                             f'{tool_call.function.arguments}"'
-                                        )
+                                            )
                                     }))
                             tool_call_error += 1
                             if tool_call_error < max_tool_retries:
@@ -733,9 +866,9 @@ def main(
                     messages.append(
                         cast(ChatCompletionMessageParam,
                              {
-                                 "role": "tool",
-                                 "tool_call_id": call_id,
-                                 "content": tool_result
+                                "role": "tool",
+                                "tool_call_id": call_id,
+                                "content": tool_result
                              }))
                     tool_call_error = 0
                     llm_finish = False
@@ -798,10 +931,10 @@ def main(
                                 messages.append(
                                     cast(ChatCompletionMessageParam,
                                          {
-                                             "role": "user",
-                                             "content": (
-                                                 "Error: Tool (name="
-                                                 f"{tool_name}) not found!")
+                                            "role": "user",
+                                            "content": (
+                                                "Error: Tool (name="
+                                                f"{tool_name}) not found!")
                                          }))
                                 tool_call_error += 1
                                 if tool_call_error < max_tool_retries:
@@ -825,7 +958,7 @@ def main(
                                                         f'"{tool_name}",\n'
                                                         'arguments="'
                                                         f'{str(arg_json)}"'
-                                                    )
+                                                        )
                                                 }))
                                         tool_call_error += 1
                                         if tool_call_error < max_tool_retries:
@@ -857,7 +990,7 @@ def main(
                                                     'Python style call of '
                                                     'a function from list: '
                                                     f'{sandbox_tools_list}".'
-                                                )
+                                                    )
                                             }))
                                     tool_call_error += 1
                                     if tool_call_error < max_tool_retries:
@@ -878,10 +1011,10 @@ def main(
                             messages.append(
                                 cast(ChatCompletionMessageParam,
                                      {
-                                         "role": "user",
-                                         "content": (
-                                             "Tool call result: "
-                                             f"{tool_result}")
+                                        "role": "user",
+                                        "content": (
+                                            "Tool call result: "
+                                            f"{tool_result}")
                                      }))
                             tool_call_error = 0
                             llm_finish = False
@@ -1008,45 +1141,35 @@ def main(
 
         if not solution and llm_finish and tool_call_error == 0:
             tool_call_error += 1
+            str_ = ("The solution did not exposed. "
+                    "Call tool final_answer() with "
+                    "solution code text as parameter!\n")
+
             messages.append(
                 cast(ChatCompletionMessageParam,
                      {
-                         "role": "user",
-                         "content": ("The solution did not exposed. "
-                                     "Call tool final_answer() with "
-                                     "solution code text as parameter!\n")
+                        "role": "user",
+                        "content": str_
                      }))
+            sandbox_output += str_
             llm_finish = False
 
         if solution and llm_finish and sandbox.health_check():
             test_ = final_chek(solution)
             if test_:   # something wrong
+                str_ = ("The solution did not pass"
+                        "the final test:\n" + str(test_).strip())
                 messages.append(
                     cast(ChatCompletionMessageParam,
                          {
-                             "role": "user",
-                             "content": ("The solution did not pass" +
-                                         "the final test:\n" +
-                                         str(test_).strip())
+                            "role": "user",
+                            "content": str_
                          }))
+                sandbox_output += str_
                 llm_finish = False
 
-        # Calculate duration in milliseconds accurately
-        llm_duration = int((llm_finish_time - llm_start_time) * 1000)
-        current_step = StepMetrics(
-            step=llm_step_number,
-            input_tokens=llm_input_tokens,
-            output_tokens=llm_output_tokens,
-            request_time_ms=llm_duration,
-            api_url=provider_url,
-            model_name=llm_model_name,
-            llm_output=llm_response_raw_text,
-            sandbox_input=sandbox_input.strip(),
-            sandbox_output=sandbox_output.strip(),
-            retries=llm_retries
-        )
-        steps.append(current_step)
-        # print("==== ", current_step)
+        add_step(steps)
+        llm_retries = 0
 
     # The last try to find solution in the last LLM response
     if (not solution) and python_text and sandbox.health_check():
@@ -1070,6 +1193,10 @@ def main(
     duration = int(end_time - start_time)
     typer.echo(f"⏱ Execution time: {duration // 60}:{duration % 60}"
                " (minutes:seconds)")
+    if delay_API_s > 0:
+        typer.echo("⏳ Delay because of provider free API "
+                   f"restriction: {int(delay_API_s)}s")
+        typer.echo(f"⏱️ Net time: {int(duration - delay_API_s)}s")
     typer.echo(f"  Input tokens: {total_input_tokens}")
     typer.echo(f"  Output tokens: {total_output_tokens}")
 

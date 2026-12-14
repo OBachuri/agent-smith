@@ -1,0 +1,109 @@
+﻿file,task_id,benchmark,model,provider,api_url,success,iterations,total_requests,total_input_tokens,total_output_tokens,total_time_seconds,first_read_file_step,first_edit_file_step,first_run_tests_step,first_tests_pass_step,last_run_tests_step,last_final_answer_step,tests_pass_to_final_answer_gap,avg_response_time_per_step_sec,avg_retries_per_step,sum_step_retries,error,step_count
+solution.json,django__django-11066,swebench,codestral-2508,Mistral,https://api.mistral.ai/v1,True,8,0,18901,219,28.0,3,6,7,,7,8,1,0.6371249999999999,0.0,0.0,,8
+task.json,,,unknown,unknown,,False,0,0,0,0,0.0,,,,,,,,,,0,,0
+solution.json,django__django-13512,swebench,codestral-2508,Mistral,https://api.mistral.ai/v1,False,5,0,11528,130,27.0,2,3,4,,4,5,1,0.7736,0.0,0.0,,5
+task.json,,,unknown,unknown,,False,0,0,0,0,0.0,,,,,,,,,,0,,0
+solution.json,pydata__xarray-4629,swebench,codestral-2508,Mistral,https://api.mistral.ai/v1,True,5,0,11604,118,14.0,2,3,4,4,4,5,1,0.525,0.0,0.0,,5
+task.json,,,unknown,unknown,,False,0,0,0,0,0.0,,,,,,,,,,0,,0
+solution.json,sympy__sympy-13480,swebench,codestral-2508,Mistral,https://api.mistral.ai/v1,True,7,0,12399,508,23.0,2,3,4,4,4,7,3,1.147857142857143,0.0,0.0,,7
+task.json,,,unknown,unknown,,False,0,0,0,0,0.0,,,,,,,,,,0,,0
+solution.json,sympy__sympy-14711,swebench,codestral-2508,Mistral,https://api.mistral.ai/v1,False,30,0,101964,974,29.0,2,,,,,,,0.7009333333333333,0.0,0.0,"Error - The solution was not provided!
+Maximum number of iterations reached!
+",30
+task.json,,,unknown,unknown,,False,0,0,0,0,0.0,,,,,,,,,,0,,0
+swb_solution.json,sympy__sympy-18189,swebench,codestral-2508,Mistral,https://api.mistral.ai/v1,True,7,0,21879,215,55.0,2,5,6,6,6,7,1,0.6504285714285715,0.0,0.0,,7
+task.json,,,unknown,unknown,,False,0,0,0,0,0.0,,,,,,,,,,0,,0
+solution.json,sympy__sympy-20428,swebench,codestral-2508,Mistral,https://api.mistral.ai/v1,False,30,0,274762,1149,97.0,2,18,19,19,24,30,6,0.833,0.0,0.0,"Error - Can not check the solution!
+",30
+task.json,,,unknown,unknown,,False,0,0,0,0,0.0,,,,,,,,,,0,,0
+solution.json,sympy__sympy-14711,swebench,deepseek-flash,DeepSeek,https://api.deepseek.com,True,25,0,179854,9080,86.0,2,15,1,21,23,25,2,2.29776,0.0,0.0,,25
+task.json,,,unknown,unknown,,False,0,0,0,0,0.0,,,,,,,,,,0,,0
+solution.json,django__django-11066,swebench,models/gemini-3.5-flash-lite,Google Gemini,https://generativelanguage.googleapis.com/v1beta/openai,True,7,0,25849,200,105.0,2,3,4,,6,7,1,10.571857142857143,0.0,0.0,,7
+task.json,,,unknown,unknown,,False,0,0,0,0,0.0,,,,,,,,,,0,,0
+solution.json,django__django-13512,swebench,models/gemini-3.5-flash-lite,Google Gemini,https://generativelanguage.googleapis.com/v1beta/openai,True,20,0,194629,787,322.0,3,9,10,,19,20,1,13.41775,0.05,1.0,,20
+task.json,,,unknown,unknown,,False,0,0,0,0,0.0,,,,,,,,,,0,,0
+solution.json,pydata__xarray-4629,swebench,models/gemini-3.5-flash-lite,Google Gemini,https://generativelanguage.googleapis.com/v1beta/openai,True,6,0,27909,170,15.0,2,3,4,4,4,6,2,0.9575,0.0,0.0,,6
+task.json,,,unknown,unknown,,False,0,0,0,0,0.0,,,,,,,,,,0,,0
+solution.json,sympy__sympy-13480,swebench,models/gemini-3.5-flash-lite,Google Gemini,https://generativelanguage.googleapis.com/v1beta/openai,True,6,0,12291,156,41.0,2,3,4,4,4,6,2,4.4238333333333335,0.0,0.0,,6
+task.json,,,unknown,unknown,,False,0,0,0,0,0.0,,,,,,,,,,0,,0
+solution.json,sympy__sympy-14711,swebench,models/gemini-3.5-flash-lite,Google Gemini,https://generativelanguage.googleapis.com/v1beta/openai,False,26,0,336248,1067,150.0,2,19,21,23,25,,,1.6295384615384616,0.15384615384615385,4.0,"Error - The solution was not provided!
+Maximum number of input tokens reached!
+ Delay because of provider free API restriction: 90s",26
+task.json,,,unknown,unknown,,False,0,0,0,0,0.0,,,,,,,,,,0,,0
+solution.json,sympy__sympy-18189,swebench,models/gemini-3.5-flash-lite,Google Gemini,https://generativelanguage.googleapis.com/v1beta/openai,True,5,0,13318,200,53.0,2,3,4,4,4,5,1,2.061,0.0,0.0,,5
+task.json,,,unknown,unknown,,False,0,0,0,0,0.0,,,,,,,,,,0,,0
+solution.json,sympy__sympy-20428,swebench,models/gemini-3.5-flash-lite,Google Gemini,https://generativelanguage.googleapis.com/v1beta/openai,False,22,0,308695,1041,88.0,2,18,20,20,20,,,1.6781363636363635,0.045454545454545456,1.0,"Error - The solution was not provided!
+Maximum number of input tokens reached!
+Delay because of provider free API restriction: 37s",22
+task.json,,,unknown,unknown,,False,0,0,0,0,0.0,,,,,,,,,,0,,0
+solution.json,pydata__xarray-4629,swebench,models/gemini-3.6-flash,Google Gemini,https://generativelanguage.googleapis.com/v1beta/openai,True,3,0,23557,1578,42.0,1,1,1,3,3,3,0,10.933333333333334,0.0,0.0,,3
+task.json,,,unknown,unknown,,False,0,0,0,0,0.0,,,,,,,,,,0,,0
+solution.json,sympy__sympy-13480,swebench,models/gemini-3.6-flash,Google Gemini,https://generativelanguage.googleapis.com/v1beta/openai/,True,11,0,47204,631,227.0,1,6,9,9,9,11,2,18.124363636363636,0.0,0.0,,11
+task.json,,,unknown,unknown,,False,0,0,0,0,0.0,,,,,,,,,,0,,0
+solution_2.json,sympy__sympy-14711,swebench,models/gemini-3.6-flash,Google Gemini,https://generativelanguage.googleapis.com/v1beta/openai,False,19,0,162541,600,235.0,2,,,,,,,8.410499999999999,0.05555555555555555,1.0,"Error: Can`t get llm response'!
+All 1 API keys failed for provider OpenRouter Error code: 429 - [{'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 20, model: gemini-3.6-flash, description: Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\nPlease retry in 18h15m24.004080971s.', 'status': 'RESOURCE_EXHAUSTED', 'details': [{'@type': 'type.googleapis.com/google.rpc.Help', 'links': [{'description': 'Learn more about Gemini API quotas', 'url': 'https://aistudio.google.com/docs/rate-limits'}]}, {'@type': 'type.googleapis.com/google.rpc.QuotaFailure', 'violations': [{'description': 'Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.', 'quotaMetric': 'generativelanguage.googleapis.com/generate_content_free_tier_requests', 'quotaId': 'GenerateRequestsPerDayPerProjectPerModel-FreeTier', 'quotaDimensions': {'location': 'global', 'model': 'gemini-3.6-flash'}, 'quotaValue': '20'}]}, {'@type': 'type.googleapis.com/google.rpc.RetryInfo', 'retryDelay': '65724s'}]}}] Error: Can`t get llm response'!
+All 1 API keys failed for provider OpenRouter Error code: 429 - [{'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 20, model: gemini-3.6-flash, description: Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\nPlease retry in 18h14m23.859379117s.', 'status': 'RESOURCE_EXHAUSTED', 'details': [{'@type': 'type.googleapis.com/google.rpc.Help', 'links': [{'description': 'Learn more about Gemini API quotas', 'url': 'https://aistudio.google.com/docs/rate-limits'}]}, {'@type': 'type.googleapis.com/google.rpc.QuotaFailure', 'violations': [{'description': 'Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.', 'quotaMetric': 'generativelanguage.googleapis.com/generate_content_free_tier_requests', 'quotaId': 'GenerateRequestsPerDayPerProjectPerModel-FreeTier', 'quotaDimensions': {'model': 'gemini-3.6-flash', 'location': 'global'}, 'quotaValue': '20'}]}, {'@type': 'type.googleapis.com/google.rpc.RetryInfo', 'retryDelay': '65663s'}]}}] Error - The solution was not provided!
+",18
+task.json,,,unknown,unknown,,False,0,0,0,0,0.0,,,,,,,,,,0,,0
+solution.json,sympy__sympy-18189,swebench,models/gemini-3.6-flash,Google Gemini,https://generativelanguage.googleapis.com/v1beta/openai/,True,1,0,2108,18034,129.0,1,1,1,1,1,1,0,72.923,0.0,0.0,"Maximum number of output tokens reached!
+",1
+task.json,,,unknown,unknown,,False,0,0,0,0,0.0,,,,,,,,,,0,,0
+solution.json,django__django-11066,swebench,openai/gpt-oss-120b,Groq,https://api.groq.com/openai/v1,True,11,0,52942,999,37.0,4,6,1,,10,11,1,0.5216363636363637,0.5454545454545454,6.0,,11
+task.json,,,unknown,unknown,,False,0,0,0,0,0.0,,,,,,,,,,0,,0
+solution_f.json,django__django-13512,swebench,openai/gpt-oss-120b,Groq,https://api.groq.com/openai/v1,True,27,0,222392,1380,42.0,3,24,1,,26,27,1,0.33766666666666667,0.8888888888888888,24.0,,27
+task.json,,,unknown,unknown,,False,0,0,0,0,0.0,,,,,,,,,,0,,0
+solution.json,pydata__xarray-4629,swebench,openai/gpt-oss-120b,Groq,https://api.groq.com/openai/v1,True,10,0,37910,1052,51.0,2,3,4,4,8,10,2,0.7065,0.1,1.0,,10
+task.json,,,unknown,unknown,,False,0,0,0,0,0.0,,,,,,,,,,0,,0
+solution.json,sympy__sympy-13480,swebench,openai/gpt-oss-120b,Groq,https://api.groq.com/openai/v1,True,11,0,54735,791,153.0,4,5,6,7,9,11,2,0.8357272727272728,0.45454545454545453,5.0,,11
+task.json,,,unknown,unknown,,False,0,0,0,0,0.0,,,,,,,,,,0,,0
+solution_f.json,sympy__sympy-14711,swebench,openai/gpt-oss-120b,Groq,https://api.groq.com/openai/v1,True,9,0,36704,1038,13.0,4,5,6,6,6,9,3,0.5162222222222222,0.4444444444444444,4.0,,9
+task.json,,,unknown,unknown,,False,0,0,0,0,0.0,,,,,,,,,,0,,0
+solution.json,sympy__sympy-18189,swebench,openai/gpt-oss-120b,Groq,https://api.groq.com/openai/v1,True,15,0,106430,1404,48.0,6,10,11,11,14,15,1,0.48173333333333335,0.6,9.0,,15
+task.json,,,unknown,unknown,,False,0,0,0,0,0.0,,,,,,,,,,0,,0
+solution_f.json,sympy__sympy-20428,swebench,openai/gpt-oss-120b,Groq,https://api.groq.com/openai/v1,False,29,0,308927,1597,24.0,2,,1,1,1,,,0.38317241379310346,0.896551724137931,26.0,"Error - The solution was not provided!
+Maximum number of input tokens reached!
+",29
+task.json,,,unknown,unknown,,False,0,0,0,0,0.0,,,,,,,,,,0,,0
+solution.json,django__django-11066,swebench,openai/gpt-oss-20b,Groq,https://api.groq.com/openai/v1,False,9,0,35882,550,3.0,,,,,,,,0.39666666666666667,0.3333333333333333,3.0,"Error: A third identical sanbox call in a row.Error - The solution was not provided!
+",9
+task.json,,,unknown,unknown,,False,0,0,0,0,0.0,,,,,,,,,,0,,0
+solution.json,django__django-13512,swebench,openai/gpt-oss-20b,Groq,https://api.groq.com/openai/v1,True,15,0,100294,1007,22.0,2,12,1,,14,15,1,0.508,0.8,12.0,,15
+task.json,,,unknown,unknown,,False,0,0,0,0,0.0,,,,,,,,,,0,,0
+solution.json,pydata__xarray-4629,swebench,openai/gpt-oss-20b,Groq,https://api.groq.com/openai/v1,True,9,0,41334,413,12.0,3,4,6,8,8,9,1,0.36833333333333335,0.6666666666666666,6.0,,9
+task.json,,,unknown,unknown,,False,0,0,0,0,0.0,,,,,,,,,,0,,0
+solution.json,sympy__sympy-13480,swebench,openai/gpt-oss-20b,Groq,https://api.groq.com/openai/v1,True,6,0,10242,365,16.0,2,3,4,5,5,6,1,0.3546666666666667,0.0,0.0,,6
+task.json,,,unknown,unknown,,False,0,0,0,0,0.0,,,,,,,,,,0,,0
+solution.json,sympy__sympy-14711,swebench,openai/gpt-oss-20b,Groq,https://api.groq.com/openai/v1,True,11,0,29734,1476,12.0,2,6,9,10,10,11,1,0.4119090909090909,0.2727272727272727,3.0,,11
+task.json,,,unknown,unknown,,False,0,0,0,0,0.0,,,,,,,,,,0,,0
+solution.json,sympy__sympy-18189,swebench,openai/gpt-oss-20b,Groq,https://api.groq.com/openai/v1,True,17,0,100010,886,79.0,2,15,1,1,16,17,1,0.5341176470588235,0.7058823529411765,12.0,,17
+task.json,,,unknown,unknown,,False,0,0,0,0,0.0,,,,,,,,,,0,,0
+solution.json,sympy__sympy-20428,swebench,openai/gpt-oss-20b,Groq,https://api.groq.com/openai/v1,False,29,0,304880,2778,32.0,3,11,14,19,19,,,0.6350344827586207,0.8275862068965517,24.0,"Error - The solution was not provided!
+Maximum number of input tokens reached!
+",29
+task.json,,,unknown,unknown,,False,0,0,0,0,0.0,,,,,,,,,,0,,0
+solution.json,pydata__xarray-4629,swebench,nvidia/nemotron-3.5-lightning:free,OpenRouter,https://openrouter.ai/api/v1,True,4,0,15373,462,14.0,2,3,3,3,3,4,1,1.208,0.0,0.0,,4
+task.json,,,unknown,unknown,,False,0,0,0,0,0.0,,,,,,,,,,0,,0
+solution_2.json,sympy__sympy-13480,swebench,nvidia/nemotron-3.5-lightning:free,OpenRouter,https://openrouter.ai/api/v1,True,7,0,13240,479,26.0,2,3,4,4,5,,,1.671,0.0,0.0,,7
+task.json,,,unknown,unknown,,False,0,0,0,0,0.0,,,,,,,,,,0,,0
+solution.json,sympy__sympy-14711,swebench,nvidia/nemotron-3.5-lightning:free,OpenRouter,https://openrouter.ai/api/v1,False,30,0,137414,2342,53.0,2,27,24,,24,,,1.2032,0.0,0.0,"Error - The solution was not provided!
+Maximum number of iterations reached!
+",30
+task.json,,,unknown,unknown,,False,0,0,0,0,0.0,,,,,,,,,,0,,0
+solution.json,django__django-11066,swebench,qwen3.8:27b-mlx,telegreen.lv,http://telegreen.lv:11434/v1,True,7,0,25739,464,566.0,1,2,3,,3,7,4,77.90442857142857,0.0,0.0,,7
+task.json,,,unknown,unknown,,False,0,0,0,0,0.0,,,,,,,,,,0,,0
+solution.json,django__django-13512,swebench,qwen3.8:27b-mlx,telegreen.lv,http://telegreen.lv:11434/v1,True,21,0,120358,2017,2270.0,4,7,1,,20,21,1,106.622,0.0,0.0,"Time is up!  (Duration: 2270s > Max time: 900s)
+",21
+task.json,,,unknown,unknown,,False,0,0,0,0,0.0,,,,,,,,,,0,,0
+solution.json,pydata__xarray-4629,swebench,qwen3.8:27b-mlx,telegreen.lv,http://telegreen.lv:11434/v1,True,6,0,12991,136,128.0,3,4,5,5,5,6,1,19.674500000000002,0.0,0.0,,6
+task.json,,,unknown,unknown,,False,0,0,0,0,0.0,,,,,,,,,,0,,0
+solution.json,sympy__sympy-13480,swebench,qwen3.8:27b-mlx,telegreen.lv,http://telegreen.lv:11434/v1,True,4,0,6423,114,65.0,1,2,3,3,3,4,1,12.7075,0.0,0.0,,4
+task.json,,,unknown,unknown,,False,0,0,0,0,0.0,,,,,,,,,,0,,0
+solution.json,sympy__sympy-14711,swebench,qwen3.8:27b-mlx,telegreen.lv,http://telegreen.lv:11434/v1,True,18,0,63731,1436,192.0,1,13,16,16,16,18,2,10.091277777777778,0.0,0.0,,18
+task.json,,,unknown,unknown,,False,0,0,0,0,0.0,,,,,,,,,,0,,0
+solution.json,sympy__sympy-18189,swebench,qwen3.8:27b-mlx,telegreen.lv,http://telegreen.lv:11434/v1,True,4,0,9511,155,98.0,1,2,3,3,3,4,1,15.754999999999999,0.0,0.0,,4
+task.json,,,unknown,unknown,,False,0,0,0,0,0.0,,,,,,,,,,0,,0
+solution.json,sympy__sympy-20428,swebench,qwen3.8:27b-mlx,telegreen.lv,http://telegreen.lv:11434/v1,False,28,0,315571,2343,6243.0,2,16,18,18,18,,,222.42264285714285,0.0,0.0,"Error - The solution was not provided!
+Maximum number of input tokens reached!
+Time is up! (Duration: 6243s > Max time: 900s)
+",28
+task.json,,,unknown,unknown,,False,0,0,0,0,0.0,,,,,,,,,,0,,0

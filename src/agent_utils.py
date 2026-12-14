@@ -191,6 +191,7 @@ def is_float(s: Any) -> bool:
 def _mpc_param_type_check(name: str,
                           val_: Any,
                           tools_properties_dict: dict[str, Any] = {}) -> Any:
+    """ Check type of param in tool definition  """
     if not tools_properties_dict:
         return val_
     tpd_ = tools_properties_dict.get(name, {})
@@ -214,13 +215,31 @@ def _mpc_param_type_check(name: str,
     return val_
 
 
+def mpc_tool_have_no_param(tools_dict: dict[str, Any] = {},
+                           tool_name: str = "") -> bool:
+    """ Return True if tool exist and have no param """
+
+    if tool_name and tool_name in tools_dict:
+        if not tools_dict.get(tool_name, {}):
+            return True
+    return False
+
+
 def mpc_arguments_to_python(arg_json: Any,
-                            tools_properties_dict: dict[str, Any] = {}
+                            tools_dict: dict[str, Any] = {},
+                            tool_name: str = ""
                             ) -> str:
     """ Convert list of function argument from json in Python style """
 
     if not arg_json:
         return ""
+
+    tools_properties_dict: dict[str, Any] = {}
+    if tool_name and tool_name in tools_dict:
+        tools_properties_dict = tools_dict.get(tool_name, {})
+        if not tools_properties_dict:
+            # this tool have no parameters
+            return ""
 
     try:
         data = normalize_json_arguments(arg_json)
@@ -232,14 +251,15 @@ def mpc_arguments_to_python(arg_json: Any,
 
     if data:
         for d_key in data.keys():
-            if arg_str:
-                arg_str += ", "
             d = data.get(d_key, None)
             d = _mpc_param_type_check(
                 str(d_key), d, tools_properties_dict)
             if d is None:
-                arg_str += d_key + "=None"
-            elif isinstance(d, str):
+                continue
+                #  arg_str += d_key + "=None"
+            if arg_str:
+                arg_str += ", "
+            if isinstance(d, str):
                 arg_str += d_key + "=" + json.dumps(d)
             else:
                 arg_str += d_key + "=" + str(d)
@@ -308,6 +328,7 @@ def extract_python_blocks(str_: str) -> list[str]:
 
 
 def it_is_tool_call(code_txt: str, func_lst: list[str]) -> list[str]:
+
     """ Check if in text Python code with tool call"""
 
     # First try to find with text search

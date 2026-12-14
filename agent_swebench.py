@@ -20,7 +20,7 @@ from src.agent_utils import it_is_tool_call, mpc_result_to_txt
 from src.agent_utils import normalize_json_arguments, check_str_is_json_dict
 from src.agent_utils import parse_ernie_tool_calls, is_empty_or_empty_json
 from src.agent_utils import sb_call_check, read_tools_properties
-from src.agent_utils import extract_python_blocks
+from src.agent_utils import extract_python_blocks, mpc_tool_have_no_param
 
 from openai.types.chat import ChatCompletionMessageParam
 
@@ -169,7 +169,7 @@ def main(
     requests_per_minute: Annotated[
         int,
         typer.Option(
-            "--timeout",
+            "--rpm",
             min=0,
             max=9000,
             help="Maximum request to LLM in minute.",
@@ -784,6 +784,7 @@ def main(
             last_llm_error = ""
             if error_txt and tool_call_error == 0:
                 error_txt = ""
+            delay_API_s += int(llm.last_delay)
 
         except Exception as ex:
             typer.secho(
@@ -1036,11 +1037,14 @@ def main(
                                 llm_finish = False
                             continue
                     else:
-                        if not is_empty_or_empty_json(
-                                tool_call.function.arguments):
+                        if (not is_empty_or_empty_json(
+                             tool_call.function.arguments)
+                           and not mpc_tool_have_no_param(
+                               tools_properties_dict, tool_name)):
                             arg_str = mpc_arguments_to_python(
                                 tool_call.function.arguments,
-                                tools_properties_dict.get(tool_name, {}))
+                                tools_properties_dict,
+                                tool_name)
                             if not arg_str:
                                 err_mes = (
                                     "Error: parsing tool "
@@ -1066,7 +1070,7 @@ def main(
                         sb_call = f"print({tool_name}({arg_str}))"
                     if (tool_name == 'final_answer'
                        and '"get_patch()"' in arg_str):
-                        sb_call = "final_answer(get_patch()))"
+                        sb_call = "final_answer(get_patch())"
 
                     if print_debug:
                         print("Tool call:")
@@ -1178,8 +1182,8 @@ def main(
                                 if arg_json:
                                     arg_str = mpc_arguments_to_python(
                                         arg_json,
-                                        tools_properties_dict.get(
-                                            tool_name, {}))
+                                        tools_properties_dict,
+                                        tool_name)
                                     if not arg_str:
                                         messages.append(
                                             cast(
@@ -1464,18 +1468,23 @@ def main(
                     "containing a call of available in Sandbox functions!"
                     "\nExample:\n"
                     '```python\nrun_tests()\n``` \n'
-                )
+                    )
             elif tool_call_error == 2:
                 sandbox_output = (
                     "No solution was provided, "
                     "and no tool was called on "
                     "the last step.\n"
-                    "This is the end? \n"
                     "Do not write explanation or reasoning. "
-                    "You must work only calling "
-                    "avalible in Sanbox function in Python "
-                    "block. \nExample: "
-                    '```python\nlist_files("*.py")\n``` \n')
+                    "You must response only with Python block calling "
+                    "avalible in Sanbox function.\n"
+                    "Example:\n"
+                    '```python\nlist_files("*.py")\n```\n\n'
+                    "If you have made changes and verified result, "
+                    "in order to complete the task and provide a solution,"
+                    "you must respond with this:\n"
+                    '```python\nfinal_answer(get_patch())\n```\n'
+                    )
+
             else:
                 sandbox_output = final_chek()
 
@@ -1483,8 +1492,8 @@ def main(
                 messages.append(
                     cast(ChatCompletionMessageParam,
                          {
-                             "role": "user",
-                             "content": sandbox_output
+                            "role": "user",
+                            "content": sandbox_output
                          }))
                 llm_finish = False
 
@@ -1493,8 +1502,8 @@ def main(
             messages.append(
                 cast(ChatCompletionMessageParam,
                      {
-                         "role": "user",
-                         "content": error_sb
+                        "role": "user",
+                        "content": error_sb
                      }))
             if error_sb[:6] == "Error:":
                 llm_finish = True
