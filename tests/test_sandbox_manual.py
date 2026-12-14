@@ -6,7 +6,9 @@ from sandbox import get_python_type, manual, schema_to_signature
 
 
 class ManualSignatureTests(unittest.TestCase):
-    def make_tool(self, properties: dict, required: list[str] | None = None) -> Tool:
+    def make_tool(
+        self, properties: dict, required: list[str] | None = None
+    ) -> Tool:
         return Tool.model_validate({
             "name": "list_files",
             "description": "List matching files.",
@@ -17,7 +19,7 @@ class ManualSignatureTests(unittest.TestCase):
             },
         })
 
-    def test_optional_non_nullable_parameters_are_not_shown_as_nullable(self) -> None:
+    def test_optional_parameters_do_not_imply_nullable(self) -> None:
         tool = self.make_tool({
             "directory": {"type": "string"},
             "pattern": {"type": "string"},
@@ -29,7 +31,7 @@ class ManualSignatureTests(unittest.TestCase):
         self.assertIn("pattern: str = ...", signature)
         self.assertNotIn("str | None", signature)
 
-    def test_nullable_type_is_preserved_independently_of_optional(self) -> None:
+    def test_optional_nullable_type_is_preserved(self) -> None:
         prop = {"anyOf": [{"type": "string"}, {"type": "null"}]}
         self.assertEqual(get_python_type(prop), "str | None")
 
