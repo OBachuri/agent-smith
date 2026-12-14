@@ -44,6 +44,22 @@ class ManualSignatureTests(unittest.TestCase):
         self.assertIn("pattern: str | None", schema_to_signature(tool))
         self.assertNotIn("pattern: str | None =", schema_to_signature(tool))
 
+    def test_defaults_respect_top_level_nullability(self) -> None:
+        tool = self.make_tool({
+            "directory": {"type": "string", "default": "."},
+            "pattern": {"type": ["string", "null"], "default": None},
+            "items": {
+                "type": "array",
+                "items": {"type": ["string", "null"]},
+                "default": None,
+            },
+        })
+
+        signature = schema_to_signature(tool)
+        self.assertIn("directory: str = '.'", signature)
+        self.assertIn("pattern: str | None = None", signature)
+        self.assertIn("items: list[str | None] = ...", signature)
+
     def test_manual_explains_omission_instead_of_none(self) -> None:
         tool = self.make_tool({"directory": {"type": "string"}})
         rendered = manual([tool], {"list_files": "list_files"})
