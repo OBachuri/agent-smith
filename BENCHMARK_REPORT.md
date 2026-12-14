@@ -15,7 +15,6 @@
 
 
 
-
 ### Models:
 |	Name	|	Id	|	Provider	|
 | --- | --- | --- |
@@ -91,7 +90,8 @@
 | [Open router](https://openrouter.ai/)	|	1.36	|	0.00	|	3	| 50 free requests per day. There are no interesting free models in December 2026. |
 | groq.com	|	0.50	|	0.54	|	14	| Free acoount - 8000 input tokens in minute. |
 | [Google AI Studio](https://googleapis.com)	|	13.19 |	0.03	|	11	|For free tokens maximum for 30 requests per day, limit on request per minute, work only in weekend and from 1:00 to 8:00 (with limitation to 15:00) in workday  |
-| mistral.ai	|	0.75	|	0.00	|	7	|		|
+| mistral.ai	|	0.75	|	0.00	|	7	|	A specific selection of models. A bank card is required for registration.	|
+| Ollama on Mac M4 24Gb RAM |	66.45	|	0	|	7	|	Too slow	|
 
 
 Gemini 3.6 Flash was run on Agent Smith commit `9699aa9` at four requests per minute, with a 30-step cap, 300,000 input tokens, 10,000 output tokens, and a 900-second timeout. The three runs made 19 model requests. Google returned two HTTP 503 capacity errors and zero HTTP 429 responses. Elapsed times include request pacing. Fresh Docker runs verified both submitted patches, with 45 tests passing on `sympy__sympy-13480` and 43 passing on `sympy__sympy-18189`. The latter exceeded the output-token limit and counts as over budget.
@@ -126,6 +126,14 @@ After:
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 |	django__django-13512	|	openai/gpt-oss-120b	|	Pass	|	Yes	|	135149	|	133741	|	1408	|	25s	|	20	|
 
+This is result of addition following into system prompt:
+```
+	# Mandatory workflow:
+	- There must be at list 3 steps:
+	1) search code, read files
+	2) change and then run tests `run_tests()`
+	3) if test success: call `final_answer(get_patch())`
+```
 
 ## Paid development diagnostic
 
@@ -136,3 +144,7 @@ DeepSeek V4.1 Flash 1017 ran through the direct DeepSeek API on Agent Smith comm
 | sympy__sympy-14711 | `deepseek-flash` | Patch submitted, 4/4 tests passed in fresh Docker | 179,854 | 9,080 | 86s | 25 |
 
 The run returned zero HTTP 429 responses. The submitted diff and tool traces are in the [run JSON](benchmark/deepseek-flash-diagnostic/sympy__sympy-14711/solution.json). The original task evaluation script was used for the [independent Docker verification](benchmark/deepseek-flash-diagnostic/sympy__sympy-14711/verification.json).
+
+## Conclusions
+
+For your final pipeline was selected gpt-oss-120b on groq.com - it delivered the best results during testing, and the provider itself has proven to be reliable.
