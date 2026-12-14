@@ -305,7 +305,10 @@ def extract_python_blocks(str_: str) -> list[str]:
                 python_text.append(str_[start+9:end])
                 start = end + 3
             else:
-                break
+                code_txt = str_[start+9:]
+                if it_is_python_code(code_txt):
+                    python_text.append(code_txt)
+                start = -1
     if not python_text:
         start = 0
         while (start >= 0):
@@ -313,7 +316,7 @@ def extract_python_blocks(str_: str) -> list[str]:
             if start >= 0:
                 end = str_.find("```", start + 3)
                 if end < start:
-                    break
+                    end = len(str_)
                 code_txt = str_[start+3:end]
                 if it_is_python_code(code_txt):
                     python_text.append(code_txt)
@@ -325,6 +328,7 @@ def extract_python_blocks(str_: str) -> list[str]:
 
 
 def it_is_tool_call(code_txt: str, func_lst: list[str]) -> list[str]:
+
     """ Check if in text Python code with tool call"""
 
     # First try to find with text search
