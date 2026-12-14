@@ -305,10 +305,7 @@ def extract_python_blocks(str_: str) -> list[str]:
                 python_text.append(str_[start+9:end])
                 start = end + 3
             else:
-                code_txt = str_[start+9:]
-                if it_is_python_code(code_txt):
-                    python_text.append(code_txt)
-                start = -1
+                break
     if not python_text:
         start = 0
         while (start >= 0):
@@ -316,7 +313,7 @@ def extract_python_blocks(str_: str) -> list[str]:
             if start >= 0:
                 end = str_.find("```", start + 3)
                 if end < start:
-                    end = len(str_)
+                    break
                 code_txt = str_[start+3:end]
                 if it_is_python_code(code_txt):
                     python_text.append(code_txt)
