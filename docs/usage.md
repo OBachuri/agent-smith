@@ -9,6 +9,40 @@ make install
 This installs Python dependencies, Deno and the pinned Pyodide assets.
 Standalone MCP servers support macOS and Linux.
 
+## Repeat an agent run
+
+For a live comparison, [configure one provider](../README.md#configure-a-model)
+and use a Linux x86-64 host with Landlock and seccomp. Start with one task.
+The following Bash commands keep three outputs in a fresh directory. Each
+agent run may make several API requests and consume provider quota.
+
+```bash
+runs=$(mktemp -d)
+echo "Results directory: $runs"
+for n in 1 2 3; do
+  uv run python -m agent_mbpp --task-file cache/mbpp_task.json \
+    --output "$runs/run-$n.json" || break
+done
+```
+
+Compare the agent's reported success, iterations, requests and elapsed time.
+
+```bash
+uv run python - "$runs" <<'PYRUN'
+import json
+import sys
+from pathlib import Path
+
+for path in sorted(Path(sys.argv[1]).glob("run-*.json")):
+    run = json.loads(path.read_text())
+    print(path.name, run["success"], run["iterations"],
+          run["total_requests"], run["total_time_seconds"])
+PYRUN
+```
+
+Inspect each solution and its test results before counting a pass. For
+OpenRouter's free router, different runs may use different models.
+
 ## Test MBPP
 
 ```bash

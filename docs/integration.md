@@ -2,6 +2,10 @@
 
 Run `make install` from the checkout root. The project sandbox requires Linux x86-64.
 
+Run `uv run sandbox --help` to see the connection options.
+
+![Ghostty showing the sandbox CLI with the template path, stdio and server options](sandbox-help.png)
+
 ## 1. Start SWE-bench
 
 On the machine running MCP, start Docker Desktop or Docker Engine.

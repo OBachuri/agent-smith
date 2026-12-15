@@ -13,7 +13,11 @@ eval script, so it reports that no task has been started.
 
 Read `docker_image` and `eval_script` from the task JSON, then call
 `agent_smith_swebench_start_task(docker_image, eval_script)` through the connected MCP client.
-It closes any current container and starts a new one from those two fields.
+The sandbox hides the setup call from the model manual only when both the
+name and the `agent-smith/internal` flag match. Third-party tools called
+`start_task` remain visible. Keep setup and tool calls on the same connection.
+
+The setup call closes any current container and starts a new one from those two fields.
 Missing images are pulled before startup; the agent allows 777 seconds for
 this first call. Sandbox replies are read as complete JSON lines.
 

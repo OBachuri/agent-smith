@@ -4,17 +4,33 @@
 
 ## Description
 
-Agent Smith turns a Python programming task into a tested solution through a
-**Thought → Code → Observation** loop. The model writes Python that calls
-tools through the Model Context Protocol (MCP). The agent feeds the results
-back to the model so it can revise its work.
+Agent Smith takes a programming problem or a repository issue and produces
+a Python function or a Git patch. The agent can test a proposed fix, inspect
+the failure and try again before submitting its answer.
+
+[Quick start](#instructions) · [Run an agent](#run-an-agent) · [Architecture](#system-architecture) · [MCP tools](#tool-implementation-details) · [Testing](#testing) · [Benchmarks](#benchmark-results-and-analysis)
 
 | Benchmark | Input | Execution environment | Final answer |
 | --- | --- | --- | --- |
 | [MBPP](cache/mbpp_task.json) | A programming problem and assertions | Deno and Pyodide | Python source |
 | [SWE-bench](cache/swebench_task.json) | A repository issue, Docker image and evaluation script | Docker workspace at `/testbed` | Git patch |
 
-[Instructions](#instructions) · [Architecture](#system-architecture) · [Sandbox](#sandbox-design) · [MCP tools](#tool-implementation-details) · [Benchmarks](#benchmark-results-and-analysis) · [Resources](#resources)
+## How a task becomes a solution
+
+![The agent repeats Thought, Code and Observation until it submits a final answer](docs/agent_smith_loop.svg)
+
+1. **Load the task.** The agent reads the task JSON. The sandbox discovers
+   tools through the Model Context Protocol (MCP) and turns their schemas
+   into a Python reference for the model.
+2. **Thought.** The model uses the task and previous observations to choose
+   the next step. For a failing test, it might first locate the function under test.
+3. **Code.** The agent sends the model's Python to the sandbox. A call such as
+   `print(read_file(filepath="calc.py"))` asks the SWE-bench server for source lines.
+4. **Observation.** The model sees the result, edits the function and runs
+   tests. A failing assertion gives it evidence for the next iteration.
+5. **Submit.** The sandbox built-in `final_answer` receives the solution code
+   for MBPP or the result of `get_patch()` for SWE-bench. The agent writes
+   the answer, step history and usage metrics to the output JSON.
 
 ## Instructions
 
@@ -51,40 +67,32 @@ value to `6` to see a failure with `success=false` and an assertion error.
 
 ### Configure a model
 
-Create a local `.env` in the repository root. Replace the placeholders with
-an OpenAI-compatible provider's API base URL, model ID and key. Keep keys out
-of version control. The standalone MCP servers do not need these credentials.
+Choose **one** provider and save its settings in a local `.env` at the
+repository root. Replace the key placeholder and keep the file private.
+
+**OpenRouter** routes each request to an available free model. The selected
+model can vary between requests.
+
+```dotenv
+LLM_PROVIDER_NAME=OpenRouter
+LLM_PROVIDER_URL=https://openrouter.ai/api/v1
+LLM_MODEL=openrouter/free
+LLM_API_KEYS='["YOUR_OPENROUTER_KEY"]'
+```
+
+**Groq** lets you select a specific model, such as the one used for the
+final benchmark pipeline.
 
 ```dotenv
 LLM_PROVIDER_NAME=Groq
 LLM_PROVIDER_URL=https://api.groq.com/openai/v1
 LLM_MODEL=openai/gpt-oss-120b
-LLM_API_KEYS='["YOUR_API_KEY"]'
+LLM_API_KEYS='["YOUR_GROQ_KEY"]'
 ```
 
-Use a JSON array for multiple keys. Set `LLM_REQUESTS_PER_MINUTE` or pass
-`--rpm` to pace requests across keys and retries. The agent waits after each
-attempt and rounds delays up, so actual throughput can be lower than the limit.
-
-<details>
-<summary>Optional settings and CLI help</summary>
-
-See [.env.template](.env.template) for examples. Leave optional flags unset
-to keep them off. The agents treat nonempty environment strings as enabled.
-
-| Setting | Effect |
-| --- | --- |
-| `AS_LLM_REASONING` | Request model reasoning where supported |
-| `AS_LLM_TOOL_SANDBOX` | Expose the sandbox as a model tool |
-| `AS_LLM_DISABLE_TOOL_VALIDATION` | Disable tool validation |
-| `AS_PRINT_DEBUG` | Print debugging information |
-
-```bash
-uv run python -m agent_mbpp --help
-uv run python -m agent_swebench --help
-```
-
-</details>
+For multiple keys, use a JSON array. `LLM_REQUESTS_PER_MINUTE` sets a shared
+limit across keys and retries. See [.env.template](.env.template) for optional
+flags. Leave them unset to disable them, since even the string `False` is nonempty.
 
 ### Run an agent
 
@@ -102,6 +110,19 @@ uv run python -m agent_swebench \
   --task-file cache/swebench_task.json --output cache/swebench_solution.json
 ```
 
+Open the output file and check `solution`, `steps` and `error`. The `success`
+field records the agent's assessment. Run the benchmark tests to verify it.
+For a repeatable comparison, [run the same task three times](docs/usage.md#repeat-an-agent-run).
+
+### CLI options
+
+```bash
+uv run python -m agent_mbpp --help
+uv run python -m agent_swebench --help
+```
+
+[![MBPP options in Ghostty, including task and output paths, provider settings, iteration limits and token budgets](docs/mbpp-options.png)](docs/mbpp-options.png)
+
 ## System architecture
 
 ![Two benchmark agents share a sandbox and connect to their respective MCP servers](docs/agent-smith-architecture.svg)
@@ -111,21 +132,8 @@ the answer. Both use the same sandbox program as an MCP client. The sandbox
 discovers tools and builds a Python manual from their schemas. Each MCP server
 owns its benchmark's execution environment.
 
-## Agent loop explanation
-
-![Agent loop from model decision through tool execution and observation](docs/agent_smith_loop.svg)
-
-1. **Thought.** The model receives the task, tool manual and previous observations.
-2. **Code.** The agent extracts Python and sends it to the sandbox. For example,
-   the model can call `print(list_files(pattern="*.py"))` to locate source files.
-3. **Observation.** The sandbox returns output or an error. The model can then
-   read a file, edit it and run tests before deciding whether to revise the fix.
-
-The sandbox built-in `final_answer` ends a successful loop. MBPP uses
-`final_answer(solution_code)`. SWE-bench uses `final_answer(get_patch())`.
-
 <details>
-<summary>Follow one model request across process boundaries</summary>
+<summary>Trace the calls between the agent, model, sandbox and MCP server</summary>
 
 ![Task initialization, code extraction, MCP requests and results](docs/agent-smith-flow.svg)
 
@@ -139,13 +147,8 @@ The sandbox limits imports, filesystem access, execution time, memory and
 output. The [configuration template](src/sandbox_template.json) sets the
 limits. The benchmark servers run candidate tests separately from the worker.
 
-Use `uv run sandbox --help` to see the connection options. For an interactive
-session, follow the [connection guide](docs/integration.md). End each code
-submission with `<<<END_COMMAND>>>` on its own line.
-
-![Ghostty showing the sandbox CLI with the template path, stdio and server options](docs/sandbox-help.png)
-
-See [sandbox design and restrictions](docs/sandbox.md) for the worker lifecycle.
+See [sandbox design](docs/sandbox.md) for restrictions and
+[interactive setup](docs/integration.md) for connection options.
 
 ## Tool implementation details
 
@@ -171,12 +174,9 @@ restrictions, watchdogs and output limits.
 
 ### SWE-bench MCP server
 
-The agent calls `agent_smith_swebench_start_task` with the task's
-`docker_image` and `eval_script` before the first model turn. The sandbox
-omits the setup tool from the model's manual only when both its name and
-the `agent-smith/internal` metadata flag match. Other servers can expose
-`start_task` normally. Direct MCP clients must keep the same connection
-open for setup and subsequent calls.
+The agent starts a Docker workspace with the task's `docker_image` and
+`eval_script`. The [setup call](docs/swebench-server.md) runs once before
+the model starts using the following tools.
 
 | Tool | What it does |
 | --- | --- |
@@ -195,18 +195,18 @@ what a zero exit code means. Before Docker setup, repository tools can operate
 on the host checkout set by `TESTBED_PATH`, and shell commands run with the
 server's permissions. See [SWE-bench server notes](docs/swebench-server.md).
 
-### Test the integration
+## Testing
 
-```bash
-make lint
-make test
-make test-docker
-```
+| Command | What it checks |
+| --- | --- |
+| `make lint` | Python style and types with flake8 and mypy |
+| `make test` | Unit tests, MCP transports and the MBPP runtime |
+| `make test-docker` | SWE-bench execution, patch generation and container cleanup |
 
-The last command builds a Docker fixture and checks task execution and cleanup.
-The [MCP run guide](docs/usage.md) walks through a failing test, an edit,
-a passing test and the resulting patch. See [MCP architecture](docs/architecture.md)
-for execution boundaries and [integration](docs/integration.md) for transports.
+To test the pipeline without a provider key, follow the
+[Docker walkthrough](docs/usage.md#test-swe-bench). The fixture starts with
+`add(2, 3)` returning `-1`. After the edit, the test passes and the patch
+shows exactly which line changed.
 
 ## Benchmark results and analysis
 
@@ -229,18 +229,24 @@ runs, provider retries, token usage and the ablation study.
 
 ## Resources
 
-- [MBPP dataset](https://huggingface.co/datasets/google-research-datasets/mbpp) and [SWE-bench](https://www.swebench.com/original.html)
-- [MCP Python SDK](https://modelcontextprotocol.github.io/python-sdk/) and [FastMCP](https://gofastmcp.com/)
-- [Deno permissions](https://docs.deno.com/runtime/fundamentals/security/) and [Pyodide](https://pyodide.org/en/stable/)
-- [Chat Completions API](https://platform.openai.com/docs/api-reference/chat), [Groq](https://console.groq.com/docs/) and [OpenRouter](https://openrouter.ai/)
+- **Benchmarks** — [MBPP source](https://github.com/google-research/google-research/tree/master/mbpp), [MBPP dataset](https://huggingface.co/datasets/google-research-datasets/mbpp), [SWE-bench](https://www.swebench.com/original.html)
+- **MCP** — [Architecture](https://modelcontextprotocol.io/docs/learn/architecture), [Python SDK](https://modelcontextprotocol.github.io/python-sdk/), [FastMCP](https://gofastmcp.com/)
+- **Execution** — [Deno permissions](https://docs.deno.com/runtime/fundamentals/security/), [Pyodide](https://pyodide.org/en/stable/), [Docker](https://docs.docker.com/engine/)
+
+### LLM API providers
+
+- [OpenRouter](https://openrouter.ai/) · [Quick start](https://openrouter.ai/docs/quickstart) · [Free model router](https://openrouter.ai/openrouter/free)
+- [Groq](https://console.groq.com/docs/) · [Supported models](https://console.groq.com/docs/models)
+- [OpenAI Chat Completions API](https://platform.openai.com/docs/api-reference/chat) for the request and response format used by compatible providers.
 
 ### AI usage
 
-The team used ChatGPT (GPT-5 and GPT-6) and Gemini (2.5 and 3.0) for
-architecture discussions, README structure, CI configuration, MBPP runtime
-and MCP implementation, and tests. Codex helped check the documentation
-against the CLI and capture the Ghostty examples. The moulinette was unchanged.
+The team used ChatGPT and Gemini to discuss the architecture, draft documentation,
+configure CI and develop the MBPP server, runtime and tests. Codex helped verify
+CLI examples, capture terminal screenshots and test MCP tool discovery.
 
 ## License
 
-This project was created for educational use as part of the 42 curriculum.
+This project was created as part of the 42 curriculum.
+
+It is intended for educational purposes.
