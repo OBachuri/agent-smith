@@ -15,7 +15,7 @@ flowchart LR
         P["Parent Process<br/>(Trusted)<br/>──────────<br/>Code extraction<br/>MCP client<br/>Timeouts & limits<br/>Result formatting"]
 
         W["Python Worker<br/>(Isolated)<br/>──────────<br/>Code execution<br/>Persistent context<br/>Restricted builtins"]
-        
+
         P -->|"Execute code"| W
         W -->|"Output / status"| P
     end
@@ -60,16 +60,21 @@ Start the Sandbox from the project root:
 uv run sandbox
 
 # With custom configuration
-uv run sandbox sandbox_template.json
+uv run sandbox src/sandbox_template.json
 
 # With MBPP tools (stdio)
-uv run sandbox --mcp-stdio "python mcp_tools_mbpp.py" sandbox_template.json
+uv run sandbox src/sandbox_template.json \
+  --mcp-stdio "uv run python mcp_tools_mbpp.py --sandbox-config src/sandbox_template.json"
 
-# With MBPP tools (HTTP)
-uv run sandbox --mcp-server <URL>
+# HTTP server in one terminal
+uv run python mcp_tools_mbpp.py --transport http --sandbox-config src/sandbox_template.json
+
+# HTTP client in another terminal
+uv run sandbox src/sandbox_template.json --mcp-server http://127.0.0.1:8000/mcp
 
 # With SWE-bench tools
-uv run sandbox --mcp-stdio "python mcp_tools_swebench.py" sandbox_template.json
+uv run sandbox src/sandbox_template.json \
+  --mcp-stdio "uv run python mcp_tools_swebench.py --sandbox-config src/sandbox_template.json"
 ```
 
 Submit Python code followed by the command delimiter:

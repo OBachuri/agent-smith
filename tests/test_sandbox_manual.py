@@ -19,6 +19,12 @@ class ManualSignatureTests(unittest.TestCase):
             },
         })
 
+    def test_third_party_setup_tools_remain_visible(self) -> None:
+        for name in ("start_task", "agent_smith_swebench_start_task"):
+            with self.subTest(name=name):
+                tool = self.make_tool({}).model_copy(update={"name": name})
+                self.assertIn(f"{name}()", manual([tool], {name: name}))
+
     def test_optional_parameters_do_not_imply_nullable(self) -> None:
         tool = self.make_tool({
             "directory": {"type": "string"},

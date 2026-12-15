@@ -11,6 +11,7 @@ from fastmcp import FastMCP
 from fastmcp.exceptions import ToolError
 
 from src.config_model import SandboxConfig
+from src.mcp_names import INTERNAL_TOOL_META, SWE_SETUP_TOOL
 from src.docker_process import capture
 from src.swebench_docker import DockerSession
 from src.swebench_tools import RepositoryTools
@@ -69,7 +70,9 @@ class SWEBenchMCP:
             ),
         )
         self.server.tool(
-            self.start_task_not_a_tool_for_manual,
+            self.start_task,
+            name=SWE_SETUP_TOOL,
+            meta={INTERNAL_TOOL_META: True},
             description=(
                 "Replace the current container with docker_image "
                 "and eval_script."
@@ -224,7 +227,7 @@ class SWEBenchMCP:
             )
         return result.stdout
 
-    async def start_task_not_a_tool_for_manual(
+    async def start_task(
             self,
             docker_image: str,
             eval_script: str
@@ -262,8 +265,8 @@ class SWEBenchMCP:
         async with self.lock:
             if self.session is None:
                 raise self.repository._error(
-                    "No task is started. Call start_task(docker_image, "
-                    "eval_script) before run_tests."
+                    f"No task is started. Call {SWE_SETUP_TOOL}"
+                    "(docker_image, eval_script) before run_tests."
                 )
             return await self.session.run_tests()
 

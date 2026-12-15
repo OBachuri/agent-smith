@@ -16,6 +16,7 @@ from fastmcp.client.transports import StdioTransport
 from fastmcp.exceptions import ToolError
 from mcp.types import TextContent, TextResourceContents
 from mcp_tools_swebench import SWEBenchMCP, create_server
+from sandbox import build_mcp_aliases, manual
 from src.config_model import SandboxConfig
 from src.swebench_docker import DockerSession
 from src.swebench_tools import RepositoryTools
@@ -343,7 +344,7 @@ class MCPTests(unittest.IsolatedAsyncioTestCase):
             timer.join()
 
     async def check_client(self, client: Client) -> None:
-        startup_tool = "start_task_not_a_tool_for_manual"
+        startup_tool = "agent_smith_swebench_start_task"
         async with client:
             tools = {tool.name: tool for tool in await client.list_tools()}
             self.assertEqual(set(tools), {
@@ -360,6 +361,9 @@ class MCPTests(unittest.IsolatedAsyncioTestCase):
                 set(tools[startup_tool].input_schema["required"]),
                 {"docker_image", "eval_script"},
             )
+            help_text = manual(list(tools.values()), build_mcp_aliases(tools))
+            self.assertNotIn(startup_tool, help_text)
+            self.assertIn("run_tests(", help_text)
             resources = await client.list_resources()
             read = await client.read_resource(str(resources[0].uri))
             resource = read[0]
@@ -385,7 +389,7 @@ class MCPTests(unittest.IsolatedAsyncioTestCase):
             content = response.content[0]
             assert isinstance(content, TextContent)
             self.assertIn("host-ok", content.text)
-            with self.assertRaisesRegex(ToolError, "start_task"):
+            with self.assertRaisesRegex(ToolError, startup_tool):
                 await client.call_tool("run_tests", {})
             with self.assertRaisesRegex(ToolError, "Patch unavailable"):
                 await client.call_tool("get_patch", {})
@@ -515,11 +519,11 @@ class MCPTests(unittest.IsolatedAsyncioTestCase):
                 return command
 
         with patch("mcp_tools_swebench.DockerSession", FakeSession):
-            await owner.start_task_not_a_tool_for_manual(
+            await owner.start_task(
                 "img:latest",
                 "echo ok"
             )
-            await owner.start_task_not_a_tool_for_manual(
+            await owner.start_task(
                 "other:latest",
                 "echo ok"
             )
@@ -536,7 +540,7 @@ class MCPTests(unittest.IsolatedAsyncioTestCase):
 
         with patch("mcp_tools_swebench.DockerSession", fail_once):
             with self.assertRaises(ToolError):
-                await owner.start_task_not_a_tool_for_manual(
+                await owner.start_task(
                     "missing",
                     "echo ok"
                 )
@@ -579,14 +583,14 @@ class MCPTests(unittest.IsolatedAsyncioTestCase):
                 return "done"
 
         with patch("mcp_tools_swebench.DockerSession", WaitingSession):
-            await owner.start_task_not_a_tool_for_manual(
+            await owner.start_task(
                 "img:latest",
                 "echo ok"
             )
             running = asyncio.create_task(owner.run_command("echo"))
             await entered.wait()
             swap = asyncio.create_task(
-                owner.start_task_not_a_tool_for_manual(
+                owner.start_task(
                     "other:latest",
                     "echo ok"
                 ),

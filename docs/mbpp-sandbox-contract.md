@@ -19,21 +19,21 @@ uv run python mcp_tools_mbpp.py --sandbox-config src/sandbox_template.json
 
 The server loads the file once. Restart it to apply changes. Without a file, it
 uses `SandboxConfig` defaults. The `run_tests` schema requires `code` and
-`test_list`, and accepts optional `test_imports` (default `[]`). These are task
+`test_list`, and accepts optional `test_imports` (`None` becomes `[]`). These are task
 inputs; the model cannot change execution policy through a tool call.
 
 | Field | Meaning | Default |
 | --- | --- | --- |
 | `max_execution_time_seconds` | Candidate execution time after runtime ready | 30 |
 | `max_memory_mb` | Whole Deno process RSS, including Python and startup | 512 MiB |
-| `max_output_bytes` | Maximum UTF-8 output size, including diagnostics | 8192 |
+| `max_output_bytes` | Maximum UTF-8 output size, including diagnostics | 6000 |
 | `authorized_imports` | Allowed Python modules; `name.*` permits submodules | Shared model allowlist |
 | `allowed_directories` | Allowed directories in the isolated in-memory filesystem | `/testbed`, `/tmp/agent` |
-| `max_output_chars` | Existing agent sandbox observation limit; separate from the MCP byte budget | Shared model default |
+| `max_output_chars` | Existing agent sandbox observation limit; separate from the MCP byte budget | 5000 |
 
-The three resource limits must be positive JSON integers. The template keeps its
-existing `max_output_chars` setting. MBPP's byte budget does not reinterpret that
-field or let an MCP action change the agent sandbox's own timeout.
+The [supplied template](../src/sandbox_template.json) overrides the output
+limits with 90,240 bytes and 90,000 characters. The executor enforces its byte
+budget independently of the sandbox observation limit.
 
 ## Request and response
 
@@ -50,7 +50,7 @@ The typed execution request serializes as:
     "max_execution_time_seconds": 30,
     "max_memory_mb": 512,
     "max_output_chars": 5000,
-    "max_output_bytes": 8192
+    "max_output_bytes": 6000
   }
 }
 ```
@@ -95,8 +95,7 @@ result = await execute_mbpp(MBPPExecutionRequest(
 ```
 
 Do not copy limits into the MCP module or add per-call model-controlled limits.
-The interactive sandbox's MCP client/manual/agent loop remains a separate
-integration task; this change supplies the candidate executor it can reuse.
+See the [integration guide](integration.md) to use the executor via MCP.
 
 ## Runtime boundary
 

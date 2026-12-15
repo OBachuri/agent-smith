@@ -44,9 +44,19 @@ class RequestPacingTests(unittest.TestCase):
             connector = LLMConnector(config)
             self.assertEqual(connector.chat([]), "response")
             self.assertEqual(connector.retries, 1)
+            retry_delay = connector.last_delay
             self.assertEqual(connector.chat_raw([]), "response")
 
-        self.assertEqual(starts, [100.0, 117.0, 134.0])
+        self.assertEqual(len(starts), 3)
+        self.assertEqual(starts[0], 100.0)
+        # Each attempt takes two seconds. Allow one second of rounding
+        # for the request interval and one for the progress countdown.
+        minimum = 60 / config.requests_per_minute
+        for index, delay in enumerate((retry_delay, connector.last_delay)):
+            pause = starts[index + 1] - starts[index] - 2
+            self.assertGreaterEqual(pause, minimum)
+            self.assertLessEqual(pause, minimum + 2)
+            self.assertEqual(delay, pause)
 
     def test_default_does_not_wait_between_requests(self) -> None:
         config = ProviderConfig(

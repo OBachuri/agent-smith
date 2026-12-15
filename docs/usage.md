@@ -9,6 +9,40 @@ make install
 This installs Python dependencies, Deno and the pinned Pyodide assets.
 Standalone MCP servers support macOS and Linux.
 
+## Repeat an agent run
+
+For a live comparison, [configure one provider](../README.md#configure-a-model)
+on a [supported sandbox host](../README.md#install). Start with one task.
+The following Bash commands keep three outputs in a fresh directory. Each
+agent run may make several API requests and consume provider quota.
+
+```bash
+runs=$(mktemp -d)
+echo "Results directory: $runs"
+for n in 1 2 3; do
+  uv run python -m agent_mbpp --task-file cache/mbpp_task.json \
+    --output "$runs/run-$n.json" || break
+done
+```
+
+Compare the agent's reported success, iterations, requests and elapsed time.
+
+```bash
+uv run python - "$runs" <<'PYRUN'
+import json
+import sys
+from pathlib import Path
+
+for path in sorted(Path(sys.argv[1]).glob("run-*.json")):
+    run = json.loads(path.read_text())
+    print(path.name, run["success"], run["iterations"],
+          run["total_requests"], run["total_time_seconds"])
+PYRUN
+```
+
+Inspect each solution and its test results before counting a pass. For
+OpenRouter's free router, different runs may use different models.
+
 ## Test MBPP
 
 ```bash
@@ -57,7 +91,7 @@ async def main():
             return text
 
         await call(
-            "start_task",
+            "agent_smith_swebench_start_task",
             docker_image="agent-smith-swe-fixture",
             eval_script='python -c "from calc import add; assert add(2, 3) == 5"',
         )
@@ -81,7 +115,21 @@ PY
 - The patch replaces `a - b` with `a + b`.
 
 For a real task, pull its `docker_image` and pass that image and its `eval_script`
-to `start_task`. Only the task's repository files are copied into the workspace.
+to `agent_smith_swebench_start_task`. Only the task's repository files are copied into the workspace.
+
+## Start a standalone server
+
+For stdio, the client launches the server. For HTTP, start the server first
+and connect to `http://127.0.0.1:8000/mcp`. Choose one command.
+
+```bash
+uv run python mcp_tools_mbpp.py --sandbox-config src/sandbox_template.json
+uv run python mcp_tools_mbpp.py --transport http --sandbox-config src/sandbox_template.json
+```
+
+Replace `mcp_tools_mbpp.py` with `mcp_tools_swebench.py` for SWE-bench.
+To work on a host checkout before Docker setup, set `TESTBED_PATH` to its
+absolute path. Host commands inherit the server's permissions.
 
 ## Connect another MCP client
 
@@ -102,15 +150,15 @@ accept this server map. Claude Code also needs `"type": "stdio"` in the entry.
 
 For SWE-bench, use `mcp_tools_swebench.py`. Set the server environment variable
 `TESTBED_PATH` to an absolute checkout path for host repository operations.
-Call `start_task` after connecting to use Docker.
+Call `agent_smith_swebench_start_task` after connecting to use Docker.
 
 ## Connect the project sandbox
 
 See the [integration contract](integration.md) for task setup, result decoding
 and agent responsibilities.
 
-The sandbox requires Linux x86-64 with Landlock and seccomp. Pass the same
-configuration file to the sandbox and MCP server, then restart after changes.
+Pass the same configuration file to the sandbox and MCP server, then restart
+both after changes.
 
 ```bash
 uv run sandbox src/sandbox_template.json \
@@ -130,7 +178,8 @@ make test-docker
 
 | Error | Action |
 | --- | --- |
+| Landlock unavailable on Linux | Check that the host is x86-64 and has Landlock and seccomp enabled. The macOS sandbox uses Seatbelt. |
 | Docker socket missing | Start Docker Desktop and wait until `docker info` succeeds. |
 | Pyodide assets missing | Run `make install` from the repository root. |
-| No task started | Call `start_task` before SWE-bench `run_tests`. |
-| Docker image missing | Pull or build the image before `start_task`. |
+| No task started | Call `agent_smith_swebench_start_task` before SWE-bench `run_tests`. |
+| Docker image missing | Pull or build the image before `agent_smith_swebench_start_task`. |

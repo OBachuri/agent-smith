@@ -24,7 +24,7 @@ The tool returns a JSON string with `success` and `output`. Errors identify
 | --- | --- |
 | Execution time | 30 seconds after runtime startup |
 | Whole Deno process memory | 512 MiB, monitored by a watchdog |
-| Output | 8192 UTF-8 bytes |
+| Output | 6000 UTF-8 bytes |
 
 Pass `--sandbox-config` at startup to load trusted limits. See the
 [execution contract](mbpp-sandbox-contract.md) for supported imports and isolation.
@@ -34,8 +34,8 @@ Pass `--sandbox-config` at startup to load trusted limits. See the
 The server starts with no task-file argument. See the [integration
 contract](integration.md) for the task setup call and result handling.
 
-1. Before `start_task`, file tools, `run_command` and `get_patch` use `TESTBED_PATH`.
-2. `start_task(docker_image, eval_script)` creates a private Docker workspace.
+1. Before `agent_smith_swebench_start_task`, file tools, `run_command` and `get_patch` use `TESTBED_PATH`.
+2. `agent_smith_swebench_start_task(docker_image, eval_script)` creates a private Docker workspace.
 3. Tools then use `/testbed`. Starting another task closes the previous session.
 
 The six file tools read, edit, list and search files, locate definitions and

@@ -1,6 +1,12 @@
 # Connect the MCP servers
 
-Run `make install` from the checkout root. The project sandbox requires Linux x86-64.
+Run `make install` from the checkout root. The [sandbox](sandbox.md) uses
+Landlock and seccomp on Linux x86-64 and Seatbelt on macOS, including
+Apple silicon (ARM64).
+
+Run `uv run sandbox --help` to see the connection options.
+
+![Ghostty showing the sandbox CLI with the template path, stdio and server options](sandbox-help.png)
 
 ## 1. Start SWE-bench
 
@@ -14,11 +20,12 @@ uv run sandbox src/sandbox_template.json \
   --mcp-stdio "uv run python mcp_tools_swebench.py --sandbox-config src/sandbox_template.json"
 ```
 
-The launcher reads the task JSON and forwards its image and script through the
-sandbox before the first model turn. Replace both placeholders with task values.
+The SWE-bench agent handles setup before the first model turn. For a manual
+session, replace the placeholders with the task values. End each Python
+submission with `<<<END_COMMAND>>>` on a separate line.
 
 ```python
-print(start_task(docker_image="IMAGE_FROM_TASK", eval_script="SCRIPT_FROM_TASK"))
+print(agent_smith_swebench_start_task(docker_image="IMAGE_FROM_TASK", eval_script="SCRIPT_FROM_TASK"))
 ```
 
 Wait for successful setup. MCP creates the container. Keep the same connection
@@ -37,17 +44,17 @@ print(run_tests(code="def add(a, b): return a + b",
 
 ## 3. Read results and finish
 
-Sandbox tool results currently arrive as `{"result": "..."}`. Extract `result`.
+The sandbox unwraps FastMCP's `result` field before returning it to Python.
 Parse MBPP test JSON and check `success`. For SWE-bench, inspect test logs,
 `exit_code`, `timed_out` and `truncated`. Pass the complete patch to `final_answer`.
 
 ```python
-patch = get_patch()
-final_answer(patch["result"] if isinstance(patch, dict) else patch)
+final_answer(get_patch())
 ```
 
 For MBPP, finish with `final_answer(solution_code)`. Save the solution before
 closing the connection. Allow enough client wait time for Docker and test calls.
-The agent's `SandboxClient.run_tool` currently defaults to two seconds.
+The agent's `SandboxClient.run_tool` defaults to 30 seconds.
+The SWE-bench agent allows 777 seconds for initial Docker setup.
 
 [Runnable tests and expected output](usage.md)

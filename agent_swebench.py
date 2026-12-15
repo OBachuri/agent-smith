@@ -13,6 +13,7 @@ import typer
 
 from src.llm_connector import ProviderConfig, LLMConnector
 from src.config_model import SWEBenchTaskInput, StepMetrics, SolutionOutput
+from src.mcp_names import SWE_SETUP_TOOL
 from src.sandbox_connector import SandboxClient
 from src.agent_utils import mpc_arguments_to_python, it_is_python_code
 from src.agent_utils import it_is_tool_call, mpc_result_to_txt
@@ -493,18 +494,16 @@ def main(
             fg=typer.colors.RED, err=True)
         tools_properties_dict = {}
 
-    # Start Docker !!!!!!!
-    if "start_task_not_a_tool_for_manual" not in sandbox_tools_list:
+    if SWE_SETUP_TOOL not in sandbox_tools_list:
         typer.secho(
-            "Error: Can`t work without "
-            "start_task_not_a_tool_for_manual() tools'!\n",
+            f"The SWE-bench MCP server must provide {SWE_SETUP_TOOL}().",
             fg=typer.colors.RED, err=True)
         sandbox.close()
         typer.Exit(code=1)
         return
 
     try:
-        str_ = ("start_task_not_a_tool_for_manual("
+        str_ = (f"{SWE_SETUP_TOOL}("
                 f"docker_image={repr(the_task.docker_image)}, "
                 f"eval_script={repr(the_task.eval_script)}"
                 ")")
@@ -1038,7 +1037,7 @@ def main(
                             continue
                     else:
                         if (not is_empty_or_empty_json(
-                             tool_call.function.arguments)
+                            tool_call.function.arguments)
                            and not mpc_tool_have_no_param(
                                tools_properties_dict, tool_name)):
                             arg_str = mpc_arguments_to_python(
@@ -1468,7 +1467,7 @@ def main(
                     "containing a call of available in Sandbox functions!"
                     "\nExample:\n"
                     '```python\nrun_tests()\n``` \n'
-                    )
+                )
             elif tool_call_error == 2:
                 sandbox_output = (
                     "No solution was provided, "
@@ -1483,7 +1482,7 @@ def main(
                     "in order to complete the task and provide a solution,"
                     "you must respond with this:\n"
                     '```python\nfinal_answer(get_patch())\n```\n'
-                    )
+                )
 
             else:
                 sandbox_output = final_chek()
@@ -1492,8 +1491,8 @@ def main(
                 messages.append(
                     cast(ChatCompletionMessageParam,
                          {
-                            "role": "user",
-                            "content": sandbox_output
+                             "role": "user",
+                             "content": sandbox_output
                          }))
                 llm_finish = False
 
@@ -1502,8 +1501,8 @@ def main(
             messages.append(
                 cast(ChatCompletionMessageParam,
                      {
-                        "role": "user",
-                        "content": error_sb
+                         "role": "user",
+                         "content": error_sb
                      }))
             if error_sb[:6] == "Error:":
                 llm_finish = True
