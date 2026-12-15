@@ -493,18 +493,16 @@ def main(
             fg=typer.colors.RED, err=True)
         tools_properties_dict = {}
 
-    # Start Docker !!!!!!!
-    if "start_task_not_a_tool_for_manual" not in sandbox_tools_list:
+    if "start_task" not in sandbox_tools_list:
         typer.secho(
-            "Error: Can`t work without "
-            "start_task_not_a_tool_for_manual() tools'!\n",
+            "The SWE-bench MCP server must provide start_task().",
             fg=typer.colors.RED, err=True)
         sandbox.close()
         typer.Exit(code=1)
         return
 
     try:
-        str_ = ("start_task_not_a_tool_for_manual("
+        str_ = ("start_task("
                 f"docker_image={repr(the_task.docker_image)}, "
                 f"eval_script={repr(the_task.eval_script)}"
                 ")")

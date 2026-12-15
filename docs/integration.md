@@ -19,7 +19,7 @@ session, replace the placeholders with the task values. End each Python
 submission with `<<<END_COMMAND>>>` on a separate line.
 
 ```python
-print(start_task_not_a_tool_for_manual(docker_image="IMAGE_FROM_TASK", eval_script="SCRIPT_FROM_TASK"))
+print(start_task(docker_image="IMAGE_FROM_TASK", eval_script="SCRIPT_FROM_TASK"))
 ```
 
 Wait for successful setup. MCP creates the container. Keep the same connection

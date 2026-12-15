@@ -171,7 +171,7 @@ restrictions, watchdogs and output limits.
 
 ### SWE-bench MCP server
 
-The agent calls `start_task_not_a_tool_for_manual` with the task's
+The agent calls `start_task` with the task's
 `docker_image` and `eval_script` before the first model turn. The sandbox
 omits this setup call from the model's manual. Direct MCP clients must keep
 the same connection open for setup and subsequent calls.

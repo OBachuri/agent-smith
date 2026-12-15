@@ -343,7 +343,7 @@ class MCPTests(unittest.IsolatedAsyncioTestCase):
             timer.join()
 
     async def check_client(self, client: Client) -> None:
-        startup_tool = "start_task_not_a_tool_for_manual"
+        startup_tool = "start_task"
         async with client:
             tools = {tool.name: tool for tool in await client.list_tools()}
             self.assertEqual(set(tools), {
@@ -515,11 +515,11 @@ class MCPTests(unittest.IsolatedAsyncioTestCase):
                 return command
 
         with patch("mcp_tools_swebench.DockerSession", FakeSession):
-            await owner.start_task_not_a_tool_for_manual(
+            await owner.start_task(
                 "img:latest",
                 "echo ok"
             )
-            await owner.start_task_not_a_tool_for_manual(
+            await owner.start_task(
                 "other:latest",
                 "echo ok"
             )
@@ -536,7 +536,7 @@ class MCPTests(unittest.IsolatedAsyncioTestCase):
 
         with patch("mcp_tools_swebench.DockerSession", fail_once):
             with self.assertRaises(ToolError):
-                await owner.start_task_not_a_tool_for_manual(
+                await owner.start_task(
                     "missing",
                     "echo ok"
                 )
@@ -579,14 +579,14 @@ class MCPTests(unittest.IsolatedAsyncioTestCase):
                 return "done"
 
         with patch("mcp_tools_swebench.DockerSession", WaitingSession):
-            await owner.start_task_not_a_tool_for_manual(
+            await owner.start_task(
                 "img:latest",
                 "echo ok"
             )
             running = asyncio.create_task(owner.run_command("echo"))
             await entered.wait()
             swap = asyncio.create_task(
-                owner.start_task_not_a_tool_for_manual(
+                owner.start_task(
                     "other:latest",
                     "echo ok"
                 ),

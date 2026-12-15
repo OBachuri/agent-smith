@@ -23,7 +23,7 @@ from src.config_model import SandboxConfig, SandboxIntermediateResult
 SANDBOX_TEMPLATE_PATH = "src/sandbox_template.json"
 COMMAND_END_MARKER = "<<<END_COMMAND>>>"
 EXIT_COMMANDS = {"exit", "exit()"}
-RESERVED_TOOL = "start_task_not_a_tool_for_manual"
+RESERVED_TOOL = "start_task"
 
 
 # Init Typer app

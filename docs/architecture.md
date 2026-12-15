@@ -34,8 +34,8 @@ Pass `--sandbox-config` at startup to load trusted limits. See the
 The server starts with no task-file argument. See the [integration
 contract](integration.md) for the task setup call and result handling.
 
-1. Before `start_task_not_a_tool_for_manual`, file tools, `run_command` and `get_patch` use `TESTBED_PATH`.
-2. `start_task_not_a_tool_for_manual(docker_image, eval_script)` creates a private Docker workspace.
+1. Before `start_task`, file tools, `run_command` and `get_patch` use `TESTBED_PATH`.
+2. `start_task(docker_image, eval_script)` creates a private Docker workspace.
 3. Tools then use `/testbed`. Starting another task closes the previous session.
 
 The six file tools read, edit, list and search files, locate definitions and
