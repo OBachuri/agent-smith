@@ -57,7 +57,7 @@ async def main():
             return text
 
         await call(
-            "start_task",
+            "agent_smith_swebench_start_task",
             docker_image="agent-smith-swe-fixture",
             eval_script='python -c "from calc import add; assert add(2, 3) == 5"',
         )
@@ -81,7 +81,7 @@ PY
 - The patch replaces `a - b` with `a + b`.
 
 For a real task, pull its `docker_image` and pass that image and its `eval_script`
-to `start_task`. Only the task's repository files are copied into the workspace.
+to `agent_smith_swebench_start_task`. Only the task's repository files are copied into the workspace.
 
 ## Start a standalone server
 
@@ -116,7 +116,7 @@ accept this server map. Claude Code also needs `"type": "stdio"` in the entry.
 
 For SWE-bench, use `mcp_tools_swebench.py`. Set the server environment variable
 `TESTBED_PATH` to an absolute checkout path for host repository operations.
-Call `start_task` after connecting to use Docker.
+Call `agent_smith_swebench_start_task` after connecting to use Docker.
 
 ## Connect the project sandbox
 
@@ -147,5 +147,5 @@ make test-docker
 | Landlock unavailable | Run the agent sandbox on Linux x86-64 with Landlock and seccomp enabled. Standalone MCP checks can still run separately. |
 | Docker socket missing | Start Docker Desktop and wait until `docker info` succeeds. |
 | Pyodide assets missing | Run `make install` from the repository root. |
-| No task started | Call `start_task` before SWE-bench `run_tests`. |
-| Docker image missing | Pull or build the image before `start_task`. |
+| No task started | Call `agent_smith_swebench_start_task` before SWE-bench `run_tests`. |
+| Docker image missing | Pull or build the image before `agent_smith_swebench_start_task`. |

@@ -174,7 +174,7 @@ class DockerTests(unittest.IsolatedAsyncioTestCase):
 @unittest.skipUnless(IMAGE, "Run make test-docker for Docker checks.")
 class DockerMCPTests(unittest.IsolatedAsyncioTestCase):
     async def check_client(self, client: Client) -> None:
-        startup_tool = "start_task"
+        startup_tool = "agent_smith_swebench_start_task"
         async with client:
             started = await client.call_tool(startup_tool, {
                 "docker_image": IMAGE, "eval_script": EVAL_SCRIPT,

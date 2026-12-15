@@ -13,6 +13,7 @@ import typer
 
 from src.llm_connector import ProviderConfig, LLMConnector
 from src.config_model import SWEBenchTaskInput, StepMetrics, SolutionOutput
+from src.mcp_names import SWE_SETUP_TOOL
 from src.sandbox_connector import SandboxClient
 from src.agent_utils import mpc_arguments_to_python, it_is_python_code
 from src.agent_utils import it_is_tool_call, mpc_result_to_txt
@@ -493,16 +494,16 @@ def main(
             fg=typer.colors.RED, err=True)
         tools_properties_dict = {}
 
-    if "start_task" not in sandbox_tools_list:
+    if SWE_SETUP_TOOL not in sandbox_tools_list:
         typer.secho(
-            "The SWE-bench MCP server must provide start_task().",
+            f"The SWE-bench MCP server must provide {SWE_SETUP_TOOL}().",
             fg=typer.colors.RED, err=True)
         sandbox.close()
         typer.Exit(code=1)
         return
 
     try:
-        str_ = ("start_task("
+        str_ = (f"{SWE_SETUP_TOOL}("
                 f"docker_image={repr(the_task.docker_image)}, "
                 f"eval_script={repr(the_task.eval_script)}"
                 ")")

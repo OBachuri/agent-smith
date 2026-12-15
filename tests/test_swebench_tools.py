@@ -16,6 +16,7 @@ from fastmcp.client.transports import StdioTransport
 from fastmcp.exceptions import ToolError
 from mcp.types import TextContent, TextResourceContents
 from mcp_tools_swebench import SWEBenchMCP, create_server
+from sandbox import build_mcp_aliases, manual
 from src.config_model import SandboxConfig
 from src.swebench_docker import DockerSession
 from src.swebench_tools import RepositoryTools
@@ -343,7 +344,7 @@ class MCPTests(unittest.IsolatedAsyncioTestCase):
             timer.join()
 
     async def check_client(self, client: Client) -> None:
-        startup_tool = "start_task"
+        startup_tool = "agent_smith_swebench_start_task"
         async with client:
             tools = {tool.name: tool for tool in await client.list_tools()}
             self.assertEqual(set(tools), {
@@ -360,6 +361,9 @@ class MCPTests(unittest.IsolatedAsyncioTestCase):
                 set(tools[startup_tool].input_schema["required"]),
                 {"docker_image", "eval_script"},
             )
+            help_text = manual(list(tools.values()), build_mcp_aliases(tools))
+            self.assertNotIn(startup_tool, help_text)
+            self.assertIn("run_tests(", help_text)
             resources = await client.list_resources()
             read = await client.read_resource(str(resources[0].uri))
             resource = read[0]
@@ -385,7 +389,7 @@ class MCPTests(unittest.IsolatedAsyncioTestCase):
             content = response.content[0]
             assert isinstance(content, TextContent)
             self.assertIn("host-ok", content.text)
-            with self.assertRaisesRegex(ToolError, "start_task"):
+            with self.assertRaisesRegex(ToolError, startup_tool):
                 await client.call_tool("run_tests", {})
             with self.assertRaisesRegex(ToolError, "Patch unavailable"):
                 await client.call_tool("get_patch", {})

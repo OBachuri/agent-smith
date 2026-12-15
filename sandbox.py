@@ -17,13 +17,13 @@ from contextlib import AsyncExitStack
 from typing import Optional, Any, Type
 from jsonschema import Draft202012Validator
 from fastmcp.client.transports import StdioTransport
+from src.mcp_names import INTERNAL_TOOL_META, SWE_SETUP_TOOL
 from src.config_model import SandboxConfig, SandboxIntermediateResult
 
 
 SANDBOX_TEMPLATE_PATH = "src/sandbox_template.json"
 COMMAND_END_MARKER = "<<<END_COMMAND>>>"
 EXIT_COMMANDS = {"exit", "exit()"}
-RESERVED_TOOL = "start_task"
 
 
 # Init Typer app
@@ -129,12 +129,11 @@ def manual(
 
     if aliases:
         for python_name, original_name in aliases.items():
-            if original_name != RESERVED_TOOL:
-                lines.append(
-                    schema_to_signature(
-                        registry[original_name], python_name
-                    )
-                )
+            tool = registry[original_name]
+            if (original_name == SWE_SETUP_TOOL
+                    and (tool.meta or {}).get(INTERNAL_TOOL_META) is True):
+                continue
+            lines.append(schema_to_signature(tool, python_name))
 
     return "\n".join(lines)
 
