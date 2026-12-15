@@ -1,6 +1,6 @@
 # SWE-bench MCP server
 
-The moulinette and the sandbox launch the server with no arguments:
+To launch the server with its default settings from the repository root, run
 
 ```bash
 uv run sandbox --mcp-stdio "python mcp_tools_swebench.py"
@@ -12,12 +12,12 @@ treats the default workdir `/testbed` as that checkout. `run_tests` needs an
 eval script, so it reports that no task has been started.
 
 Read `docker_image` and `eval_script` from the task JSON, then call
-`start_task(docker_image, eval_script)` through the connected MCP client.
+`start_task_not_a_tool_for_manual(docker_image, eval_script)` through the connected MCP client.
 It closes any current container and starts a new one from those two fields.
-Missing images are pulled before startup; the agent allows 660 seconds for
+Missing images are pulled before startup; the agent allows 777 seconds for
 this first call. Sandbox replies are read as complete JSON lines.
 
-`list_files(directory="")` lists the task root. `search_code` searches literal
+`list_files(directory=".")` lists the task root. `search_code` searches literal
 text by default; use `use_regex=True` explicitly for regular expressions.
 
 Inside the container the repository stays at `/testbed`, with no network and a

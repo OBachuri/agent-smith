@@ -57,7 +57,7 @@ async def main():
             return text
 
         await call(
-            "start_task",
+            "start_task_not_a_tool_for_manual",
             docker_image="agent-smith-swe-fixture",
             eval_script='python -c "from calc import add; assert add(2, 3) == 5"',
         )
@@ -81,7 +81,21 @@ PY
 - The patch replaces `a - b` with `a + b`.
 
 For a real task, pull its `docker_image` and pass that image and its `eval_script`
-to `start_task`. Only the task's repository files are copied into the workspace.
+to `start_task_not_a_tool_for_manual`. Only the task's repository files are copied into the workspace.
+
+## Start a standalone server
+
+For stdio, the client launches the server. For HTTP, start the server first
+and connect to `http://127.0.0.1:8000/mcp`. Choose one command.
+
+```bash
+uv run python mcp_tools_mbpp.py --sandbox-config src/sandbox_template.json
+uv run python mcp_tools_mbpp.py --transport http --sandbox-config src/sandbox_template.json
+```
+
+Replace `mcp_tools_mbpp.py` with `mcp_tools_swebench.py` for SWE-bench.
+To work on a host checkout before Docker setup, set `TESTBED_PATH` to its
+absolute path. Host commands inherit the server's permissions.
 
 ## Connect another MCP client
 
@@ -102,7 +116,7 @@ accept this server map. Claude Code also needs `"type": "stdio"` in the entry.
 
 For SWE-bench, use `mcp_tools_swebench.py`. Set the server environment variable
 `TESTBED_PATH` to an absolute checkout path for host repository operations.
-Call `start_task` after connecting to use Docker.
+Call `start_task_not_a_tool_for_manual` after connecting to use Docker.
 
 ## Connect the project sandbox
 
@@ -130,7 +144,8 @@ make test-docker
 
 | Error | Action |
 | --- | --- |
+| Landlock unavailable | Run the agent sandbox on Linux x86-64 with Landlock and seccomp enabled. Standalone MCP checks can still run separately. |
 | Docker socket missing | Start Docker Desktop and wait until `docker info` succeeds. |
 | Pyodide assets missing | Run `make install` from the repository root. |
-| No task started | Call `start_task` before SWE-bench `run_tests`. |
-| Docker image missing | Pull or build the image before `start_task`. |
+| No task started | Call `start_task_not_a_tool_for_manual` before SWE-bench `run_tests`. |
+| Docker image missing | Pull or build the image before `start_task_not_a_tool_for_manual`. |
