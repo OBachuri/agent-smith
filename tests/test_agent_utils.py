@@ -4,10 +4,12 @@ from src.agent_utils import extract_python_blocks
 
 
 class PythonBlockTests(unittest.TestCase):
-    def test_incomplete_fences_are_ignored(self) -> None:
+    def test_unclosed_fences_recover_only_valid_python(self) -> None:
         for fence in ("```python", "```"):
             with self.subTest(fence=fence):
                 self.assertEqual(extract_python_blocks(fence + "\nprint(1)"),
+                                 ["\nprint(1)"])
+                self.assertEqual(extract_python_blocks(fence + "\nprint("),
                                  [])
                 complete = fence + "\nprint(1)\n```\n"
                 self.assertEqual(extract_python_blocks(complete + fence),
