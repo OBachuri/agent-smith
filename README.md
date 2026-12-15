@@ -17,7 +17,7 @@ the failure and try again before submitting its answer.
 
 ## How a task becomes a solution
 
-![The agent repeats Thought, Code and Observation until it submits a final answer](docs/agent_smith_loop.svg)
+![The agent sends a task to the model, runs the proposed Python in the sandbox and feeds observations back until it saves a solution.](docs/agent_smith_loop.svg)
 
 1. **Load the task.** The agent reads the task JSON. The sandbox discovers
    tools through the Model Context Protocol (MCP) and turns their schemas
@@ -125,7 +125,7 @@ uv run python -m agent_swebench --help
 
 ## System architecture
 
-![Two benchmark agents share a sandbox and connect to their respective MCP servers](docs/agent-smith-architecture.svg)
+![The agent loop works with a language model. The sandbox connects to a benchmark server through MCP to run tests.](docs/agent-smith-architecture.svg)
 
 The MBPP and SWE-bench agents each manage the model conversation and save
 the answer. Both use the same sandbox program as an MCP client. The sandbox
@@ -133,9 +133,9 @@ discovers tools and builds a Python manual from their schemas. Each MCP server
 owns its benchmark's execution environment.
 
 <details>
-<summary>Trace the calls between the agent, model, sandbox and MCP server</summary>
+<summary>Follow a test call from tool discovery to the next model prompt</summary>
 
-![Task initialization, code extraction, MCP requests and results](docs/agent-smith-flow.svg)
+![The sandbox builds a tool manual, runs the proposed Python and relays the MCP test result to the agent for the next prompt.](docs/agent-smith-flow.svg)
 
 </details>
 
