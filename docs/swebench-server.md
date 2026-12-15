@@ -29,3 +29,19 @@ Inside the container the repository stays at `/testbed`, with no network and a
 returns logs plus an exit code. `get_patch` builds a `git -c core.fileMode=false`
 diff, including new files. SIGTERM still runs container cleanup, including after
 a task switch.
+
+## Agent CLI options
+
+To see the options for the SWE-bench agent, run
+
+```bash
+uv run python -m agent_swebench --help
+```
+
+SWE-bench defaults to 30 iterations, a 900-second timeout, 300,000 input
+tokens and 10,000 output tokens.
+
+The screenshot below shows **MBPP** help. Both agents accept the
+[same flags](../README.md#cli-options), but their default limits differ.
+
+[![MBPP help output showing the shared agent flags and MBPP defaults in Ghostty](mbpp-options.png)](mbpp-options.png)

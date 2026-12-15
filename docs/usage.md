@@ -12,7 +12,7 @@ Standalone MCP servers support macOS and Linux.
 ## Repeat an agent run
 
 For a live comparison, [configure one provider](../README.md#configure-a-model)
-and use a Linux x86-64 host with Landlock and seccomp. Start with one task.
+on a [supported sandbox host](../README.md#install). Start with one task.
 The following Bash commands keep three outputs in a fresh directory. Each
 agent run may make several API requests and consume provider quota.
 
@@ -157,8 +157,8 @@ Call `agent_smith_swebench_start_task` after connecting to use Docker.
 See the [integration contract](integration.md) for task setup, result decoding
 and agent responsibilities.
 
-The sandbox requires Linux x86-64 with Landlock and seccomp. Pass the same
-configuration file to the sandbox and MCP server, then restart after changes.
+Pass the same configuration file to the sandbox and MCP server, then restart
+both after changes.
 
 ```bash
 uv run sandbox src/sandbox_template.json \
@@ -178,7 +178,7 @@ make test-docker
 
 | Error | Action |
 | --- | --- |
-| Landlock unavailable | Run the agent sandbox on Linux x86-64 with Landlock and seccomp enabled. Standalone MCP checks can still run separately. |
+| Landlock unavailable on Linux | Check that the host is x86-64 and has Landlock and seccomp enabled. The macOS sandbox uses Seatbelt. |
 | Docker socket missing | Start Docker Desktop and wait until `docker info` succeeds. |
 | Pyodide assets missing | Run `make install` from the repository root. |
 | No task started | Call `agent_smith_swebench_start_task` before SWE-bench `run_tests`. |

@@ -3,7 +3,14 @@
 Both servers use FastMCP and support stdio and HTTP. An MCP client can call
 them directly. Model-provider credentials belong to the agent.
 
-![MBPP runs tests in Deno with Pyodide. SWE-bench tools use the host checkout before task setup and a Docker workspace afterward.](mcp-environments.svg)
+```mermaid
+flowchart LR
+  Client[MCP client] --> MBPP[MBPP server]
+  Client --> SWE[SWE-bench server]
+  MBPP --> Deno[Deno and Pyodide]
+  SWE --> Host[TESTBED_PATH checkout]
+  SWE --> Docker[Docker task at /testbed]
+```
 
 ## MBPP
 

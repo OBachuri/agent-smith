@@ -5,7 +5,42 @@ The Sandbox is a restricted Python execution environment for an AI Agent. It exe
 
 The Sandbox runs independently from the Agent and maintains a persistent Python execution context.
 
-![The parent process sends Python code to a restricted worker and forwards its tool requests to the MCP server.](sandbox-processes.svg)
+```mermaid
+flowchart LR
+    A["🤖 Agent"]
+
+    subgraph S["🔒 Sandbox"]
+        direction LR
+
+        P["Parent Process<br/>(Trusted)<br/>──────────<br/>Code extraction<br/>MCP client<br/>Timeouts & limits<br/>Result formatting"]
+
+        W["Python Worker<br/>(Isolated)<br/>──────────<br/>Code execution<br/>Persistent context<br/>Restricted builtins"]
+
+        P -->|"Execute code"| W
+        W -->|"Output / status"| P
+    end
+
+    M["MCP Server(s)<br/>Tools · Resources · Prompts"]
+
+    A -->|"Python code"| P
+    P -->|"Structured result"| A
+    P <-->|"MCP requests / responses"| M
+
+    SEC["🛡️ Security & Limits<br/>Import allowlist · Filesystem restrictions<br/>No worker network · Timeout · Memory"]
+
+    SEC -.-> W
+
+    classDef agent fill:#eef2ff,stroke:#64748b,color:#111827
+    classDef parent fill:#dbeafe,stroke:#60a5fa,color:#111827
+    classDef worker fill:#dcfce7,stroke:#4ade80,color:#111827
+    classDef security fill:#f1f5f9,stroke:#94a3b8,color:#111827
+
+    class A,M agent
+    class P parent
+    class W worker
+    class SEC security
+```
+
 
 ## Architecture
 

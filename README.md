@@ -17,7 +17,14 @@ the failure and try again before submitting its answer.
 
 ## How a task becomes a solution
 
-![The agent sends a task to the model, runs the proposed Python in the sandbox and feeds observations back until it saves a solution.](docs/agent_smith_loop.svg)
+![The agent repeats Thought, Code and Observation until it submits a final answer](docs/agent_smith_loop.svg)
+
+<details>
+<summary>See how the model, agent and sandbox exchange data</summary>
+
+![The agent sends prompts to the model, runs Python in the sandbox and uses the observations to produce a solution JSON file.](docs/agent-loop-data-flow.svg)
+
+</details>
 
 1. **Load the task.** The agent reads the task JSON. The sandbox discovers
    tools through the Model Context Protocol (MCP) and turns their schemas
@@ -38,9 +45,10 @@ the failure and try again before submitting its answer.
 
 Run commands from the repository root. Install [uv](https://docs.astral.sh/uv/)
 and [Node.js with npm](https://nodejs.org/). The project requires Python 3.11
-or newer. The agent sandbox requires Linux x86-64 with Landlock and seccomp.
-You can also run the standalone MCP servers on macOS. For SWE-bench tasks,
-start [Docker](https://docs.docker.com/engine/install/) and check `docker info`.
+or newer. The agent sandbox runs on Linux x86-64 with Landlock and seccomp
+or on macOS with Seatbelt, including Apple silicon (ARM64). For SWE-bench
+tasks, start [Docker](https://docs.docker.com/engine/install/) and check
+`docker info`.
 
 ```bash
 make install
@@ -90,9 +98,26 @@ LLM_MODEL=openai/gpt-oss-120b
 LLM_API_KEYS='["YOUR_GROQ_KEY"]'
 ```
 
-For multiple keys, use a JSON array. `LLM_REQUESTS_PER_MINUTE` sets a shared
-limit across keys and retries. See [.env.template](.env.template) for optional
-flags. Leave them unset to disable them, since even the string `False` is nonempty.
+### .env file options
+
+Both agents read the provider settings above from `.env`. To use multiple
+keys, replace `LLM_API_KEYS` with a JSON array such as
+`LLM_API_KEYS='["key_1", "key_2", "key_3"]'`.
+
+Uncomment only the options you need. Any nonempty value, including `False`,
+enables an `AS_` flag. Leave it unset to keep it off.
+
+```dotenv
+# AS_LLM_REASONING=True                # --reasoning
+# AS_LLM_TOOL_SANDBOX=True             # --tool-sandbox
+# AS_LLM_DISABLE_TOOL_VALIDATION=True  # --disable-tool-validation
+# AS_PRINT_DEBUG=True                  # --print-debug
+# LLM_REQUESTS_PER_MINUTE=4            # --rpm 4
+```
+
+The request limit applies across keys and retries within one agent process.
+Use `--provider-api-keys-file` to load another `.env` file. See the
+[configuration template](.env.template) for all settings.
 
 ### Run an agent
 
@@ -121,11 +146,37 @@ uv run python -m agent_mbpp --help
 uv run python -m agent_swebench --help
 ```
 
-[![MBPP options in Ghostty, including task and output paths, provider settings, iteration limits and token budgets](docs/mbpp-options.png)](docs/mbpp-options.png)
+Both agents accept the same flags. The task and output paths are required.
+
+| Flag | Purpose |
+| --- | --- |
+| `--task-file` | Read a task from an existing JSON file |
+| `--output` | Write the solution JSON to this path |
+| `--model-name` | Select the provider's model ID |
+| `--provider-url` | Set the provider's API base URL |
+| `--provider-api-key` | Supply one API key |
+| `--provider-api-keys-file` | Load keys and settings from a dotenv file |
+| `--print-debug` | Show extra details during the run |
+| `--reasoning` | Let the provider use its default reasoning settings |
+| `--tool-sandbox` | Expose `execute_sandbox` as a tool to the model |
+| `--disable-tool-validation` | Ask the provider to skip tool validation |
+| `--print-model-list` | List models available from the provider |
+| `--help` | Show all options and exit |
+
+| Limit | MBPP default (range) | SWE-bench default (range) |
+| --- | --- | --- |
+| `--max-iterations` | 5 (1–50) | 30 (1–900) |
+| `--max-in-tokens` | 6,000 (100–900,000) | 300,000 (100–2,000,000) |
+| `--max-out-tokens` | 1,500 (100–100,000) | 10,000 (100–1,000,000) |
+| `--timeout` in seconds | 120 (1–2,000) | 900 (1–99,000) |
+| `--rpm` in requests per minute | 0 (0–9,000) | 0 (0–9,000) |
+
+See [SWE-bench agent options](docs/swebench-server.md#agent-cli-options)
+for a terminal example and the differences between agents.
 
 ## System architecture
 
-![The agent loop works with a language model. The sandbox connects to a benchmark server through MCP to run tests.](docs/agent-smith-architecture.svg)
+![Two benchmark agents share a sandbox and connect to their respective MCP servers](docs/agent-smith-architecture.svg)
 
 The MBPP and SWE-bench agents each manage the model conversation and save
 the answer. Both use the same sandbox program as an MCP client. The sandbox
@@ -133,9 +184,9 @@ discovers tools and builds a Python manual from their schemas. Each MCP server
 owns its benchmark's execution environment.
 
 <details>
-<summary>Follow a test call from tool discovery to the next model prompt</summary>
+<summary>Trace the calls between the agent, model, sandbox and MCP server</summary>
 
-![The sandbox builds a tool manual, runs the proposed Python and relays the MCP test result to the agent for the next prompt.](docs/agent-smith-flow.svg)
+![Task initialization, code extraction, MCP requests and results](docs/agent-smith-flow.svg)
 
 </details>
 

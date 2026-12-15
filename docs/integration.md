@@ -1,6 +1,8 @@
 # Connect the MCP servers
 
-Run `make install` from the checkout root. The project sandbox requires Linux x86-64.
+Run `make install` from the checkout root. The [sandbox](sandbox.md) uses
+Landlock and seccomp on Linux x86-64 and Seatbelt on macOS, including
+Apple silicon (ARM64).
 
 Run `uv run sandbox --help` to see the connection options.
 
