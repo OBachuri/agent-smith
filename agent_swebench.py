@@ -1036,7 +1036,7 @@ def main(
                             continue
                     else:
                         if (not is_empty_or_empty_json(
-                             tool_call.function.arguments)
+                            tool_call.function.arguments)
                            and not mpc_tool_have_no_param(
                                tools_properties_dict, tool_name)):
                             arg_str = mpc_arguments_to_python(
@@ -1466,7 +1466,7 @@ def main(
                     "containing a call of available in Sandbox functions!"
                     "\nExample:\n"
                     '```python\nrun_tests()\n``` \n'
-                    )
+                )
             elif tool_call_error == 2:
                 sandbox_output = (
                     "No solution was provided, "
@@ -1481,7 +1481,7 @@ def main(
                     "in order to complete the task and provide a solution,"
                     "you must respond with this:\n"
                     '```python\nfinal_answer(get_patch())\n```\n'
-                    )
+                )
 
             else:
                 sandbox_output = final_chek()
@@ -1490,8 +1490,8 @@ def main(
                 messages.append(
                     cast(ChatCompletionMessageParam,
                          {
-                            "role": "user",
-                            "content": sandbox_output
+                             "role": "user",
+                             "content": sandbox_output
                          }))
                 llm_finish = False
 
@@ -1500,8 +1500,8 @@ def main(
             messages.append(
                 cast(ChatCompletionMessageParam,
                      {
-                        "role": "user",
-                        "content": error_sb
+                         "role": "user",
+                         "content": error_sb
                      }))
             if error_sb[:6] == "Error:":
                 llm_finish = True
