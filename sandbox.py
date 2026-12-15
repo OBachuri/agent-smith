@@ -45,11 +45,7 @@ def get_python_type(prop: Any) -> str:
     }
 
     if "anyOf" in prop:
-        options = prop["anyOf"]
-        non_null = [p for p in options if p.get("type") != "null"]
-        if not non_null:
-            return "None"
-        return " | ".join(get_python_type(p) for p in non_null)
+        return " | ".join(get_python_type(option) for option in prop["anyOf"])
 
     if "enum" in prop:
         return (
@@ -58,11 +54,25 @@ def get_python_type(prop: Any) -> str:
 
     typ = prop.get("type")
 
+    if isinstance(typ, list):
+        return " | ".join(
+            get_python_type({**prop, "type": item}) for item in typ
+        )
+
     if typ == "array":
         item_type = get_python_type(prop.get("items", {}))
         return f"list[{item_type}]"
 
     return types.get(typ, "Any")
+
+
+def _allows_none(prop: dict[str, Any]) -> bool:
+    if "anyOf" in prop:
+        return any(_allows_none(option) for option in prop["anyOf"])
+    if "enum" in prop:
+        return None in prop["enum"]
+    typ = prop.get("type")
+    return typ == "null" or (isinstance(typ, list) and "null" in typ)
 
 
 def schema_to_signature(tool: Tool, python_name: Optional[str] = None) -> str:
@@ -77,7 +87,11 @@ def schema_to_signature(tool: Tool, python_name: Optional[str] = None) -> str:
         if name in required:
             params.append(f"{name}: {annotation}")
         else:
-            params.append(f"{name}: {annotation} | None = None")
+            default = prop.get("default", ...)
+            if default is None and not _allows_none(prop):
+                default = ...
+            default_text = "..." if default is ... else repr(default)
+            params.append(f"{name}: {annotation} = {default_text}")
 
     name = python_name or tool.name
     result = f"- {name}({', '.join(params)})"
@@ -102,8 +116,10 @@ def manual(
         "- Write exactly one Python code block per step.",
         "- Tool calls are ordinary Python function calls.",
         "- Use final_answer(answer_string) when the task is solved.",
-        "- Positional arguments are rejected for MCP tools;" +
+        "- Positional arguments are rejected for MCP tools; " +
         "use keyword arguments.\n",
+        "- Optional parameters may be omitted; do not pass None unless " +
+        "the parameter type includes None.",
         "Available tools:",
         "- final_answer(answer: str)" +
         "\nterminate the agent loop and return the solution."
