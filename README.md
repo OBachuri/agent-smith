@@ -146,30 +146,55 @@ uv run python -m agent_mbpp --help
 uv run python -m agent_swebench --help
 ```
 
-Both agents accept the same flags. The task and output paths are required.
+Both agents accept the same flags. The options below show the SWE-bench
+defaults. MBPP has lower iteration, token and timeout limits.
 
-| Flag | Purpose |
-| --- | --- |
-| `--task-file` | Read a task from an existing JSON file |
-| `--output` | Write the solution JSON to this path |
-| `--model-name` | Select the provider's model ID |
-| `--provider-url` | Set the provider's API base URL |
-| `--provider-api-key` | Supply one API key |
-| `--provider-api-keys-file` | Load keys and settings from a dotenv file |
-| `--print-debug` | Show extra details during the run |
-| `--reasoning` | Let the provider use its default reasoning settings |
-| `--tool-sandbox` | Expose `execute_sandbox` as a tool to the model |
-| `--disable-tool-validation` | Ask the provider to skip tool validation |
-| `--print-model-list` | List models available from the provider |
-| `--help` | Show all options and exit |
-
-| Limit | MBPP default (range) | SWE-bench default (range) |
-| --- | --- | --- |
-| `--max-iterations` | 5 (1–50) | 30 (1–900) |
-| `--max-in-tokens` | 6,000 (100–900,000) | 300,000 (100–2,000,000) |
-| `--max-out-tokens` | 1,500 (100–100,000) | 10,000 (100–1,000,000) |
-| `--timeout` in seconds | 120 (1–2,000) | 900 (1–99,000) |
-| `--rpm` in requests per minute | 0 (0–9,000) | 0 (0–9,000) |
+```text
+╭─ Options ────────────────────────────────────────────────────────────────────╮
+│ *  --task-file                  <file>                 Path to the JSON file │
+│                                                        containing tasks      │
+│                                                        (must exist).         │
+│                                                        [required]            │
+│ *  --output                     <file>                 Path to the JSON file │
+│                                                        for saving the        │
+│                                                        generated solutions.  │
+│                                                        [required]            │
+│    --model-name                 <str>                  LLM Model name        │
+│    --provider-url               <str>                  Provider API URL.     │
+│    --provider-api-key           <str>                  Provider API KEY.     │
+│    --provider-api-keys-file     <file>                 Path to a .env file   │
+│                                                        containing API keys   │
+│                                                        in LLM_API_KEYS.      │
+│    --print-debug                                       Print additional      │
+│                                                        information during    │
+│                                                        run.                  │
+│    --reasoning                                         Use the default       │
+│                                                        reasoning settings.   │
+│    --max-iterations             <int range>            Maximum steps to      │
+│                                 [1<=x<=900]            solve the task.       │
+│                                                        [default: 30]         │
+│    --max-in-tokens              <int range>            Maximum input tokens. │
+│                                 [100<=x<=2000000]      [default: 300000]     │
+│    --max-out-tokens             <int range>            Maximum output        │
+│                                 [100<=x<=1000000]      tokens.               │
+│                                                        [default: 10000]      │
+│    --timeout                    <int range>            Timeout - Maximum     │
+│                                 [1<=x<=99000]          time in seconds.      │
+│                                                        [default: 900]        │
+│    --tool-sandbox                                      Expose the            │
+│                                                        execute_sandbox tool  │
+│                                                        to the model.         │
+│    --disable-tool-validation                           Ask the provider to   │
+│                                                        skip tool validation. │
+│    --print-model-list                                  Print Provider model  │
+│                                                        list.                 │
+│    --rpm                        <int range>            Maximum requests per  │
+│                                 [0<=x<=9000]           minute.               │
+│                                                        [default: 0]          │
+│    --help                                              Show this message and │
+│                                                        exit.                 │
+╰──────────────────────────────────────────────────────────────────────────────╯
+```
 
 See [SWE-bench agent options](docs/swebench-server.md#agent-cli-options)
 for a terminal example and the differences between agents.
