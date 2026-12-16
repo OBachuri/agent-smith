@@ -1084,7 +1084,6 @@ class Sandbox:
             data = await self.read_command()
 
             if data is None or data.strip() in EXIT_COMMANDS:
-                # TODO: some quit function
                 print(
                     "Sandbox: Work complete,",
                     "all connections terminated,",
