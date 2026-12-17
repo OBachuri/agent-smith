@@ -257,7 +257,7 @@ def restricted_builtins(rules: list[str], directories: list[str]) -> dict:
 
     names = {
         "__build_class__", "abs", "all", "any", "bool", "bytes", "bytearray",
-        "callable", "chr", "classmethod", "dict", "divmod", "enumerate",
+        "callable", "chr", "classmethod", "dict", "divmod", "enumerate", "dir",
         "Exception", "FileNotFoundError", "filter", "float", "getattr",
         "hasattr", "int", "isinstance", "issubclass", "iter", "len", "list",
         "map", "max", "min", "next", "object", "ord", "PermissionError",
